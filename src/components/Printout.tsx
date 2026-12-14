@@ -7,7 +7,6 @@ import { DownloadSimple, X } from '@phosphor-icons/react';
 import { Button, IconButton } from 'tabular-ui';
 import { printLine } from '@/lib/client/sound';
 import type { Turn } from '@/lib/client/useTerminal';
-import type { BadgeInfo } from './terminal/BadgeScreen';
 
 const COLS = 64;
 
@@ -26,7 +25,7 @@ function wrap(text: string, width = COLS - 4): string[] {
   return out;
 }
 
-function buildLines(turns: Turn[], badge: BadgeInfo): string[] {
+function buildLines(turns: Turn[]): string[] {
   const rule = '='.repeat(COLS);
   const now = new Date();
   const hhmm = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -34,7 +33,7 @@ function buildLines(turns: Turn[], badge: BadgeInfo): string[] {
     rule,
     'DALTON LASERWORKS, INC.                 ROCHESTER, NY',
     'CLOSE ASSISTANT FINDINGS               PERIOD 11/1998',
-    `RUN 12/02/98 ${hhmm}           OPERATOR ${badge.name.toUpperCase().slice(0, 18)}`,
+    `RUN 12/02/98 ${hhmm}                     OPERATOR GUEST`,
     rule,
     '',
   ];
@@ -60,7 +59,6 @@ function buildLines(turns: Turn[], badge: BadgeInfo): string[] {
     lines.push('', '-'.repeat(COLS), '');
   }
   lines.push(
-    `PRINTED BY ${badge.name.toUpperCase()}, ${badge.dept.toUpperCase()}`.slice(0, COLS),
     'FICTIONAL COMPANY AND LEDGER. ANSWERS BY AN AI ASSISTANT.',
     '*** END OF REPORT ***',
   );
@@ -71,8 +69,8 @@ function buildLines(turns: Turn[], badge: BadgeInfo): string[] {
  * The findings on greenbar continuous-form paper, fed out line by line, and
  * downloadable as an image: the thing people post.
  */
-export function Printout({ turns, badge, onClose }: { turns: Turn[]; badge: BadgeInfo; onClose: () => void }) {
-  const lines = useMemo(() => buildLines(turns, badge), [turns, badge]);
+export function Printout({ turns, onClose }: { turns: Turn[]; onClose: () => void }) {
+  const lines = useMemo(() => buildLines(turns), [turns]);
   const [reduced] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [shown, setShown] = useState(() => (reduced ? lines.length : 0));
   const [saving, setSaving] = useState(false);
@@ -103,7 +101,7 @@ export function Printout({ turns, badge, onClose }: { turns: Turn[]; badge: Badg
       const url = await toPng(paper.current, { pixelRatio: 2, cacheBust: true });
       const a = document.createElement('a');
       a.href = url;
-      a.download = `dalton-close-findings-${badge.name.toLowerCase().replace(/\s+/g, '-')}.png`;
+      a.download = 'dalton-november-close-findings.png';
       a.click();
     } finally {
       setSaving(false);

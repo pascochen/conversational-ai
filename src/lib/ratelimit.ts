@@ -33,23 +33,23 @@ async function incr(key: string, windowSec: number): Promise<number> {
 }
 
 export const LIMITS = {
-  perBadgePerHour: Number(process.env.LIMIT_PER_BADGE_HOUR ?? 20),
+  perVisitorPerHour: Number(process.env.LIMIT_PER_VISITOR_HOUR ?? 20),
   perIpPerDay: Number(process.env.LIMIT_PER_IP_DAY ?? 60),
   globalPerDay: Number(process.env.LIMIT_GLOBAL_DAY ?? 2000),
 };
 
 export type LimitResult = { ok: true; remaining: number } | { ok: false; reason: 'rate_limited' | 'budget'; retryAfterSec: number };
 
-export async function checkLimits(badgeKey: string, ip: string): Promise<LimitResult> {
+export async function checkLimits(visitor: string, ip: string): Promise<LimitResult> {
   const hour = Math.floor(Date.now() / 3_600_000);
   const dayN = Math.floor(Date.now() / 86_400_000);
   const [b, i, g] = await Promise.all([
-    incr(`tm:b:${badgeKey}:${hour}`, 3600),
+    incr(`tm:v:${visitor}:${hour}`, 3600),
     incr(`tm:ip:${ip}:${dayN}`, 86_400),
     incr(`tm:g:${dayN}`, 86_400),
   ]);
   if (g > LIMITS.globalPerDay) return { ok: false, reason: 'budget', retryAfterSec: 86_400 - (Math.floor(Date.now() / 1000) % 86_400) };
-  if (b > LIMITS.perBadgePerHour) return { ok: false, reason: 'rate_limited', retryAfterSec: 3600 - (Math.floor(Date.now() / 1000) % 3600) };
+  if (b > LIMITS.perVisitorPerHour) return { ok: false, reason: 'rate_limited', retryAfterSec: 3600 - (Math.floor(Date.now() / 1000) % 3600) };
   if (i > LIMITS.perIpPerDay) return { ok: false, reason: 'rate_limited', retryAfterSec: 86_400 - (Math.floor(Date.now() / 1000) % 86_400) };
-  return { ok: true, remaining: LIMITS.perBadgePerHour - b };
+  return { ok: true, remaining: LIMITS.perVisitorPerHour - b };
 }

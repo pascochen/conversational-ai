@@ -42,7 +42,6 @@ type Props = {
   worksheets: Worksheet[];
   sources: Record<string, SourceRow>;
   onCite: (id: string) => void;
-  badgeName: string;
 };
 
 /**
@@ -50,7 +49,7 @@ type Props = {
  * open. A row with a source opens it in the drawer; a proposed entry gets
  * Accept and Reject.
  */
-export function WorksheetView({ worksheets, sources, onCite, badgeName }: Props) {
+export function WorksheetView({ worksheets, sources, onCite }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   // Working papers start closed so the answer stays the first thing read; a proposal starts open.
   const proposalIdx = worksheets.findIndex((w) => w.proposal);
@@ -95,7 +94,7 @@ export function WorksheetView({ worksheets, sources, onCite, badgeName }: Props)
         </div>
       )}
       {sheet.proposal ? (
-        <Proposal sheet={sheet} badgeName={badgeName} onCite={onCite} />
+        <Proposal sheet={sheet} onCite={onCite} />
       ) : (
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
@@ -118,13 +117,13 @@ export function WorksheetView({ worksheets, sources, onCite, badgeName }: Props)
   );
 }
 
-function Proposal({ sheet, badgeName, onCite }: { sheet: Worksheet; badgeName: string; onCite: (id: string) => void }) {
+function Proposal({ sheet, onCite }: { sheet: Worksheet; onCite: (id: string) => void }) {
   const [decision, setDecision] = useState<null | { kind: 'accepted' | 'rejected'; at: string }>(null);
   const p = sheet.proposal!;
   const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   return (
     <AgentBlock
-      authorship={decision ? (decision.kind === 'accepted' ? `AI · Approved by ${badgeName}` : `AI · Rejected by ${badgeName}`) : 'AI · Awaiting review'}
+      authorship={decision ? (decision.kind === 'accepted' ? 'AI · Approved by you' : 'AI · Rejected by you') : 'AI · Awaiting review'}
       meta={decision ? decision.at : 'proposed'}
       actions={
         decision ? (

@@ -4,7 +4,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Tickmark · A close assistant for a 1998 finance team',
   description:
-    'Badge in at Dalton Laserworks, a fictional printer maker, and close November 1998 with an AI accountant that shows its work and links every figure to the ledger.',
+    'Sit down at Dalton Laserworks, a fictional printer maker, and close November 1998 with an AI accountant that shows its work and links every figure to the ledger.',
   openGraph: {
     title: 'Tickmark · Close November 1998',
     description: 'An AI accountant on a 1998 ledger. Every figure links to the rows behind it.',

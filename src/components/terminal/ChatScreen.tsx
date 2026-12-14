@@ -27,10 +27,9 @@ const SUGGESTIONS = [
 
 type Props = {
   terminal: ReturnType<typeof useTerminal>;
-  badgeName: string;
 };
 
-export function ChatScreen({ terminal, badgeName }: Props) {
+export function ChatScreen({ terminal }: Props) {
   const { turns, sources, busy, demo, send, stop, reset } = terminal;
   const composer = useRef<ChatComposerHandle>(null);
   const [cited, setCited] = useState<string | null>(null);
@@ -51,10 +50,10 @@ export function ChatScreen({ terminal, badgeName }: Props) {
               reasoning: t.thinking
                 ? { text: t.thinking, status: t.thinkingSeconds !== undefined || t.text || t.runs.length ? 'done' : 'streaming', durationSeconds: t.thinkingSeconds, startedAt: t.at }
                 : undefined,
-              text: hasBody(t) ? <AssistantBody t={t} sources={sources} onCite={onCite} badgeName={badgeName} /> : undefined,
+              text: hasBody(t) ? <AssistantBody t={t} sources={sources} onCite={onCite} /> : undefined,
             },
       ),
-    [turns, sources, onCite, badgeName],
+    [turns, sources, onCite],
   );
 
   return (
@@ -79,11 +78,20 @@ export function ChatScreen({ terminal, badgeName }: Props) {
         busy={busy}
         label="Conversation with the close assistant"
         empty={
+          <div className="space-y-5">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary">Dalton Laserworks, Inc. · Rochester, NY</p>
+              <h1 className="mt-3 font-heading text-[30px] leading-[1.1] text-text-primary">November is still open.</h1>
+              <p className="mt-2 max-w-[44ch] text-[14px] leading-normal text-text-body">
+                The bank statement came in this morning. The close assistant works the ledger with you and shows its work.
+              </p>
+            </div>
           <ChatStarter
-            description="Ask about the November 1998 close: cash, payables, accruals and budget. Every figure links to the ledger rows behind it."
+            description="Ask about cash, payables, accruals or budget. Every figure links to the ledger rows behind it."
             suggestions={SUGGESTIONS}
             onSelect={(q) => composer.current?.fill(q)}
           />
+          </div>
         }
       />
 
@@ -120,12 +128,10 @@ function AssistantBody({
   t,
   sources,
   onCite,
-  badgeName,
 }: {
   t: AssistantTurn;
   sources: ReturnType<typeof useTerminal>['sources'];
   onCite: (id: string) => void;
-  badgeName: string;
 }) {
   return (
     <div>
@@ -143,7 +149,7 @@ function AssistantBody({
       )}
       {t.text && <AnswerText text={t.text} streaming={t.status === 'streaming'} sources={sources} onCite={onCite} />}
       {t.status !== 'streaming' && t.worksheets.length > 0 && (
-        <WorksheetView worksheets={t.worksheets} sources={sources} onCite={onCite} badgeName={badgeName} />
+        <WorksheetView worksheets={t.worksheets} sources={sources} onCite={onCite} />
       )}
       {t.status === 'stopped' && <p className="mt-2 text-[12px] text-text-tertiary">Stopped. Nothing after this point was read.</p>}
       {t.error && (

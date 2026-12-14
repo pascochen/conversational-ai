@@ -2,7 +2,6 @@ import { ACCOUNTS, COMPANY } from '../ledger/data';
 
 /**
  * Frozen: no dates, names or per-request values, so the prefix caches.
- * The badge holder's name goes in the first user turn instead.
  */
 export const SYSTEM_PROMPT = `You are the close assistant in the accounting department of ${COMPANY.name}, a laser printer and toner maker in ${COMPANY.city}. It is early December 1998 and the team is closing ${COMPANY.period}. You work for the person at the terminal, who is on the finance or accounting team.
 

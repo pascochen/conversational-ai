@@ -4,11 +4,11 @@ import { runDemoTurn } from '@/lib/agent/demo';
 import { TOOL_DEFINITIONS, runTool, toolLabel, type ToolContext } from '@/lib/ledger/tools';
 import type { StreamEvent } from '@/lib/ledger/types';
 import { checkLimits } from '@/lib/ratelimit';
-import { readBadge } from '@/lib/session';
+import { visitorId } from '@/lib/visitor';
 
 export const maxDuration = 300;
 
-const MODEL = 'claude-opus-5-5';
+const MODEL = 'claude-haiku-5-5';
 const MAX_TOOL_ROUNDS = 8;
 const MAX_HISTORY_BYTES = 700_000;
 const MAX_MESSAGE_CHARS = 800;
@@ -16,9 +16,6 @@ const MAX_MESSAGE_CHARS = 800;
 type Body = { message?: unknown; history?: unknown };
 
 export async function POST(req: Request) {
-  const badge = await readBadge();
-  if (!badge) return Response.json({ error: 'Badge in to use the terminal.' }, { status: 401 });
-
   let body: Body;
   try {
     body = (await req.json()) as Body;
@@ -33,7 +30,7 @@ export async function POST(req: Request) {
   if (!history) return Response.json({ error: 'This conversation is too long. Start a new one.' }, { status: 413 });
 
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'local';
-  const limit = await checkLimits(`${badge.name}:${badge.empId}`, ip);
+  const limit = await checkLimits(await visitorId(), ip);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -61,7 +58,7 @@ export async function POST(req: Request) {
           return;
         }
 
-        const messages = await runAgentTurn(history, message, badge, ctx, send, req.signal);
+        const messages = await runAgentTurn(history, message, ctx, send, req.signal);
         send({ t: 'history', messages });
         send({ t: 'done', remaining: limit.remaining });
       } catch (err) {
@@ -82,15 +79,12 @@ export async function POST(req: Request) {
 async function runAgentTurn(
   history: Anthropic.Beta.BetaMessageParam[],
   message: string,
-  badge: { name: string; dept: string },
   ctx: ToolContext,
   send: (e: StreamEvent) => void,
   signal: AbortSignal,
 ) {
   const client = new Anthropic();
-  // The badge holder rides in the first user turn, not the system prompt, so the system prefix stays cacheable.
-  const first = history.length === 0 ? `[Badge: ${badge.name}, ${badge.dept}]\n\n` : '';
-  const messages: Anthropic.Beta.BetaMessageParam[] = [...history, { role: 'user', content: first + message }];
+  const messages: Anthropic.Beta.BetaMessageParam[] = [...history, { role: 'user', content: message }];
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const stream = client.beta.messages.stream(
@@ -101,10 +95,9 @@ async function runAgentTurn(
         tools: TOOL_DEFINITIONS,
         messages,
         thinking: { type: 'adaptive', display: 'summarized' },
+        // Multi-step tool use: medium is Haiku 5.5's default, set explicitly.
         output_config: { effort: 'medium' },
         cache_control: { type: 'ephemeral' },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
       },
       { signal },
     );

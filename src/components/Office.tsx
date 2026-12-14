@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Printer, SignOut, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
+import { Printer, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
 import { Button, IconButton, TooltipProvider } from 'tabular-ui';
 import { coworkerForTool } from './office/coworkers';
 import { OfficeScene, type DeskActivity } from './office/OfficeScene';
-import { BadgeScreen, type BadgeInfo } from './terminal/BadgeScreen';
 import { ChatScreen } from './terminal/ChatScreen';
 import { Printout } from './Printout';
-import { keyTick, powerOn, setSound } from '@/lib/client/sound';
+import { keyTick, setSound } from '@/lib/client/sound';
 import { useTerminal } from '@/lib/client/useTerminal';
 import type { StreamEvent } from '@/lib/ledger/types';
 
@@ -38,11 +37,7 @@ function useMonitorBox() {
   return box;
 }
 
-/** `initialBadge` undefined: still checking the cookie, so the screen stays blank. */
-export function Office({ initialBadge }: { initialBadge: BadgeInfo | null | undefined }) {
-  const loading = initialBadge === undefined;
-  const [badge, setBadge] = useState<BadgeInfo | null>(initialBadge ?? null);
-  const [booting, setBooting] = useState(false);
+export function Office() {
   const [sound, setSoundOn] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [desks, setDesks] = useState<Record<string, DeskActivity | undefined>>({});
@@ -75,19 +70,6 @@ export function Office({ initialBadge }: { initialBadge: BadgeInfo | null | unde
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  function handleBadge(b: BadgeInfo) {
-    setBadge(b);
-    setBooting(true);
-    powerOn();
-    setTimeout(() => setBooting(false), 900);
-  }
-
-  async function badgeOut() {
-    await fetch('/api/badge', { method: 'DELETE' });
-    terminal.reset();
-    setBadge(null);
-  }
-
   function toggleSound() {
     setSound(!sound);
     setSoundOn(!sound);
@@ -110,21 +92,10 @@ export function Office({ initialBadge }: { initialBadge: BadgeInfo | null | unde
             <IconButton aria-label={sound ? 'Turn office sound off' : 'Turn office sound on'} onClick={toggleSound}>
               {sound ? <SpeakerHigh /> : <SpeakerSlash />}
             </IconButton>
-            {badge && (
-              <>
-                <Button variant="ghost" size="sm" disabled={!answered} onClick={() => setPrinting(true)}>
-                  <Printer aria-hidden="true" />
-                  Print findings
-                </Button>
-                <span className="mx-1 hidden h-5 w-px bg-border-strong sm:block" />
-                <span className="hidden font-mono text-[12px] text-text-secondary sm:inline">
-                  {badge.name} · #{badge.empId}
-                </span>
-                <IconButton aria-label="Badge out" onClick={badgeOut}>
-                  <SignOut />
-                </IconButton>
-              </>
-            )}
+            <Button variant="ghost" size="sm" disabled={!answered} onClick={() => setPrinting(true)}>
+              <Printer aria-hidden="true" />
+              Print findings
+            </Button>
           </div>
         </div>
 
@@ -134,27 +105,19 @@ export function Office({ initialBadge }: { initialBadge: BadgeInfo | null | unde
           style={{ top: box.top, height: box.height, width: box.width }}
         >
           <Monitor mobile={box.mobile} on={terminal.busy}>
-            <AnimatePresence mode="wait">
-              {loading ? null : !badge ? (
-                <motion.div key="badge" className="h-full" exit={{ scaleY: 0.004, opacity: 0.6, transition: { duration: 0.22, ease: 'easeIn' } }}>
-                  <BadgeScreen onBadge={handleBadge} />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="chat"
-                  className="h-full origin-center"
-                  initial={{ scaleY: 0.004, scaleX: 0.7, filter: 'brightness(2.4)' }}
-                  animate={{ scaleY: 1, scaleX: 1, filter: 'brightness(1)' }}
-                  transition={{ duration: 0.55, ease: [0.2, 0.9, 0.2, 1] }}
-                >
-                  {!booting && <ChatScreen terminal={terminal} badgeName={badge.name} />}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {/* The tube warms up once, on arrival. */}
+            <motion.div
+              className="h-full origin-center"
+              initial={{ scaleY: 0.004, scaleX: 0.7, filter: 'brightness(2.4)' }}
+              animate={{ scaleY: 1, scaleX: 1, filter: 'brightness(1)' }}
+              transition={{ delay: 0.25, duration: 0.6, ease: [0.2, 0.9, 0.2, 1] }}
+            >
+              <ChatScreen terminal={terminal} />
+            </motion.div>
           </Monitor>
         </div>
 
-        <AnimatePresence>{printing && badge && <Printout turns={terminal.turns} badge={badge} onClose={() => setPrinting(false)} />}</AnimatePresence>
+        <AnimatePresence>{printing && <Printout turns={terminal.turns} onClose={() => setPrinting(false)} />}</AnimatePresence>
       </main>
     </TooltipProvider>
   );
