@@ -73,16 +73,13 @@ function buildLines(turns: Turn[], badge: BadgeInfo): string[] {
  */
 export function Printout({ turns, badge, onClose }: { turns: Turn[]; badge: BadgeInfo; onClose: () => void }) {
   const lines = useMemo(() => buildLines(turns, badge), [turns, badge]);
-  const [shown, setShown] = useState(0);
+  const [reduced] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [shown, setShown] = useState(() => (reduced ? lines.length : 0));
   const [saving, setSaving] = useState(false);
   const paper = useRef<HTMLDivElement>(null);
-  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
-    if (reduced) {
-      setShown(lines.length);
-      return;
-    }
+    if (reduced) return;
     let i = 0;
     const id = setInterval(() => {
       i += 1;

@@ -99,7 +99,7 @@ export function Office({ initialBadge }: { initialBadge: BadgeInfo | null | unde
         <OfficeScene activity={desks} />
 
         {/* top bar, on the wall */}
-        <div className="absolute inset-x-0 top-0 z-20 flex h-14 items-center justify-between px-4 sm:px-6">
+        <div className="absolute inset-x-0 top-0 z-20 flex h-14 items-center justify-between bg-[var(--office-ceiling)] px-4 sm:bg-transparent sm:px-6">
           <div className="flex items-baseline gap-3">
             <span className="font-heading text-[22px] leading-none text-text-primary">
               Tickmark<span className="text-text-agent">✓</span>

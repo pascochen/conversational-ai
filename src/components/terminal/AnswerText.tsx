@@ -47,7 +47,7 @@ export function AnswerText({ text, streaming, sources, onCite }: Props) {
   const shown = streaming ? text.replace(/\[[A-Z0-9.-]*$/, '').replace(/\*$/, '') : text;
   const tailStart = streaming ? Math.max(0, shown.length - TAIL) : Infinity;
   const blocks = shown.split(/\n{2,}/);
-  let offset = 0;
+  const starts = blocks.reduce<number[]>((acc, b, i) => [...acc, i === 0 ? 0 : acc[i - 1] + blocks[i - 1].length + 2], []);
 
   const renderSegs = (segs: Seg[], base: number): ReactNode[] => {
     let pos = base;
@@ -76,8 +76,7 @@ export function AnswerText({ text, streaming, sources, onCite }: Props) {
   return (
     <div className="space-y-2.5 text-[14px] leading-[1.55] text-text-body">
       {blocks.map((block, bi) => {
-        const base = offset;
-        offset += block.length + 2;
+        const base = starts[bi];
         const isLast = bi === blocks.length - 1;
         const cursor = streaming && isLast ? <span className="crt-cursor" aria-hidden="true" /> : null;
         const lines = block.split('\n');
@@ -116,7 +115,6 @@ export function AnswerText({ text, streaming, sources, onCite }: Props) {
           </p>
         );
       })}
-      {streaming && shown.length === 0 && null}
     </div>
   );
 }
@@ -137,7 +135,7 @@ function Cite({ id, known, onCite }: { id: string; known: boolean; onCite: (id: 
     <button
       type="button"
       onClick={() => onCite(id)}
-      className="mx-0.5 inline-flex cursor-pointer items-baseline border border-border bg-surface px-1 font-mono text-[12px] text-text-interactive underline decoration-dotted underline-offset-2 transition-colors hover:border-border-strong hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="ml-1 mr-px inline-flex cursor-pointer items-baseline border border-border bg-surface px-1 font-mono text-[12px] text-text-interactive underline decoration-dotted underline-offset-2 transition-colors hover:border-border-strong hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
       aria-label={`Open source ${id}`}
     >
       {id}

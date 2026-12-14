@@ -98,7 +98,7 @@ export function BadgeScreen({ onBadge }: { onBadge: (b: BadgeInfo) => void }) {
           {pending ? 'Reading badge…' : 'Badge in'}
         </Button>
         <p className="text-[12px] leading-snug text-text-tertiary">
-          The company and its ledger are fiction. There's no password: your name only labels this session and your printout.
+          The company and its ledger are fiction. There’s no password: your name only labels this session and your printout.
         </p>
       </motion.form>
     </div>

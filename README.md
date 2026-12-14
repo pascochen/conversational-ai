@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tickmark
 
-## Getting Started
+An AI close assistant on a 1998 ledger. Badge in at Dalton Laserworks, a fictional Rochester printer maker, and close November 1998 with an agent that shows its work: each tool it runs is picked up by a coworker in the office, and every figure in its answers links to the ledger rows behind it.
 
-First, run the development server:
+## Run it
 
 ```bash
+npm install
+cp .env.example .env.local   # add ANTHROPIC_API_KEY and SESSION_SECRET
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without `ANTHROPIC_API_KEY` the terminal runs in **demo mode**: the tools are real, the wording is scripted from their output, and the screen says "Demo answers".
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it's built
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Piece | Where |
+|---|---|
+| Seeded ledger, 6 planted problems | `src/lib/ledger/data.ts` |
+| Tools the agent can call (zod-validated) | `src/lib/ledger/tools.ts` |
+| System prompt (frozen, cacheable) | `src/lib/agent/system.ts` |
+| Streaming tool loop, Claude Opus 5.5 | `src/app/api/chat/route.ts` |
+| Badge sign-in (signed cookie, no password) | `src/lib/session.ts`, `src/app/api/badge/route.ts` |
+| Rate limits and daily cap | `src/lib/ratelimit.ts` |
+| Office illustration | `src/components/office/` |
+| CRT terminal, built from Tabular UI | `src/components/terminal/` |
+| Greenbar printout | `src/components/Printout.tsx` |
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The client keeps the raw API history (thinking blocks included) and sends it back each turn, so the conversation stays append-only and the server stays stateless.
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `ANTHROPIC_API_KEY` and `SESSION_SECRET`. For limits that hold across instances, add Upstash Redis from the Vercel Marketplace; without it, counts are per instance. Tune `LIMIT_GLOBAL_DAY` to the spend you'll accept.

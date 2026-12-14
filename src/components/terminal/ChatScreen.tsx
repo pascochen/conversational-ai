@@ -103,6 +103,17 @@ export function ChatScreen({ terminal, badgeName }: Props) {
   );
 }
 
+/** What each tool is called once it has finished: a noun, so the row reads as a record. */
+const DONE_NAME: Record<string, string> = {
+  close_status: 'Close checklist',
+  trial_balance: 'Trial balance',
+  search_ledger: 'Ledger search',
+  reconcile_bank: 'Bank rec, 1010',
+  variance_report: 'Flux review',
+  review_accruals: 'Accrual review',
+  draft_journal_entry: 'Journal entry',
+};
+
 const hasBody = (t: AssistantTurn) => Boolean(t.text || t.runs.length || t.error || t.status === 'stopped');
 
 function AssistantBody({
@@ -124,8 +135,7 @@ function AssistantBody({
             <RunLogRow
               key={r.id}
               status={r.status === 'running' ? 'agent-working' : r.status}
-              name={r.label}
-              timestamp={r.summary ?? 'Working…'}
+              name={r.status === 'running' ? r.label : `${DONE_NAME[r.tool] ?? r.tool}: ${r.summary ?? ''}`}
               duration={r.ms !== undefined ? `${(r.ms / 1000).toFixed(1)}s` : undefined}
             />
           ))}
