@@ -83,9 +83,9 @@ export const OfficeScene = memo(function OfficeScene({ activity }: Props) {
         </g>
       ))}
 
-      <WallCalendar x={96} y={214} />
-      <WallClock x={1328} y={232} />
-      <Sign x={1100} y={300} />
+      <WallCalendar x={96} y={330} />
+      <WallClock x={1328} y={360} />
+      <Sign x={1120} y={420} />
 
       {/* back partition */}
       <rect x="0" y="600" width={W} height="150" fill="var(--office-partition)" filter="url(#fabric)" />

@@ -10,6 +10,7 @@ export type Run = {
   status: 'running' | 'passed' | 'failed';
   summary?: string;
   ms?: number;
+  startedAt: number;
 };
 
 export type UserTurn = { id: string; role: 'user'; text: string; at: number };
@@ -108,12 +109,12 @@ export function useTerminal(opts: { onEvent?: (e: StreamEvent) => void } = {}) {
                 break;
               case 'tool':
                 closeThinking();
-                patch(aid, (t) => ({ ...t, runs: [...t.runs, { id: e.id, tool: e.name, label: e.label, status: 'running' }] }));
+                patch(aid, (t) => ({ ...t, runs: [...t.runs, { id: e.id, tool: e.name, label: e.label, status: 'running', startedAt: Date.now() }] }));
                 break;
               case 'tool_done':
                 patch(aid, (t) => ({
                   ...t,
-                  runs: t.runs.map((r) => (r.id === e.id ? { ...r, label: e.label, status: e.ok ? 'passed' : 'failed', summary: e.summary, ms: e.ms } : r)),
+                  runs: t.runs.map((r) => (r.id === e.id ? { ...r, label: e.label, status: e.ok ? 'passed' : 'failed', summary: e.summary, ms: Math.max(e.ms, Date.now() - r.startedAt) } : r)),
                   worksheets: e.worksheet ? [...t.worksheets, e.worksheet] : t.worksheets,
                 }));
                 if (e.sources.length) setSources((s) => Object.assign({}, s, Object.fromEntries(e.sources.map((x) => [x.id, x]))));

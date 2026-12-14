@@ -11,12 +11,14 @@ type Props = {
 };
 
 const TAIL = 18;
-const CITE = /\[([A-Z]{2,4}-\d{3,5}(?:\.\d)?)\]/g;
+const ID = '[A-Z]{2,4}-\\d{3,5}(?:\\.\\d)?';
+/** A bracketed id or list of ids, [AP-0430] or [BNK-018, BNK-019], or a bare id. */
+const CITE = new RegExp(`\\[(${ID}(?:\\s*[,;]\\s*${ID})*)\\]|\\b(${ID})\\b`, 'g');
 
 type Seg = { k: 'text'; s: string; bold: boolean } | { k: 'cite'; id: string };
 
 /** Inline tokens for one block: **bold** and [ID] citations. */
-function inline(src: string): Seg[] {
+function inline(src: string, known: Record<string, unknown>): Seg[] {
   const out: Seg[] = [];
   const parts = src.split(/(\*\*)/);
   let bold = false;
@@ -27,8 +29,10 @@ function inline(src: string): Seg[] {
     }
     let last = 0;
     for (const m of part.matchAll(CITE)) {
+      // A bare id only links when it is a known source; prose like "KT-7781" stays prose.
+      if (m[2] && !known[m[2]]) continue;
       if (m.index! > last) out.push({ k: 'text', s: part.slice(last, m.index), bold });
-      out.push({ k: 'cite', id: m[1] });
+      for (const id of (m[1] ?? m[2]).split(/\s*[,;]\s*/)) out.push({ k: 'cite', id });
       last = m.index! + m[0].length;
     }
     if (last < part.length) out.push({ k: 'text', s: part.slice(last), bold });
@@ -90,7 +94,7 @@ export function AnswerText({ text, streaming, sources, onCite }: Props) {
                 lo += l.length + 1;
                 return (
                   <li key={li} className="relative pl-4 before:absolute before:left-0 before:text-text-tertiary before:content-['–']">
-                    {renderSegs(inline(l.slice(m[0].length)), start)}
+                    {renderSegs(inline(l.slice(m[0].length), sources), start)}
                     {li === lines.length - 1 && cursor}
                   </li>
                 );
@@ -107,7 +111,7 @@ export function AnswerText({ text, streaming, sources, onCite }: Props) {
               return (
                 <Fragment key={li}>
                   {li > 0 && <br />}
-                  {renderSegs(inline(l), start)}
+                  {renderSegs(inline(l, sources), start)}
                 </Fragment>
               );
             })}
