@@ -1,26 +1,117 @@
-@import "tailwindcss";
+@import 'tabular-ui/styles.css';
+@source '../../node_modules/tabular-ui/dist';
 
+/* --------------------------------------------------------------------------
+   The office. Scene colours live here, outside Tabular UI's token layer: they
+   paint the illustration, never the interface on the screen.
+   -------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --office-wall: oklch(93% 0.012 90);
+  --office-wall-shade: oklch(88% 0.014 88);
+  --office-ceiling: oklch(96% 0.008 95);
+  --office-grid: oklch(84% 0.01 90);
+  --office-light: oklch(99% 0.01 100);
+  --office-partition: oklch(37% 0.055 168);
+  --office-partition-dark: oklch(30% 0.05 168);
+  --office-partition-rail: oklch(26% 0.03 168);
+  --office-carpet: oklch(42% 0.02 250);
+  --crt-beige: oklch(89% 0.028 88);
+  --crt-beige-light: oklch(93% 0.022 90);
+  --crt-beige-shade: oklch(79% 0.034 84);
+  --crt-beige-deep: oklch(70% 0.036 80);
+  --phosphor: oklch(78% 0.12 160);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html,
+body {
+  height: 100%;
+  background: var(--office-wall);
+  overflow: hidden;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* The CRT's glass: scanlines and a soft vignette over the live screen. Kept
+   faint so 13px figures stay crisp; it's atmosphere, not a filter. */
+.crt-glass {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 62%, oklch(20% 0.02 250 / 0.16) 100%),
+    linear-gradient(170deg, oklch(100% 0 0 / 0.1) 0%, transparent 22%),
+    repeating-linear-gradient(to bottom, oklch(20% 0.02 250 / 0.035) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+
+/* The last characters to arrive glow and settle, like phosphor. */
+.phosphor-tail {
+  animation: phosphor 700ms ease-out both;
+}
+@keyframes phosphor {
+  from {
+    color: var(--color-text-agent);
+    text-shadow: 0 0 6px color-mix(in oklch, var(--color-text-agent) 45%, transparent);
+  }
+  to {
+    color: inherit;
+    text-shadow: none;
+  }
+}
+.crt-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--color-text-agent);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Fluorescent panel that never quite holds. */
+@keyframes flicker {
+  0%, 91%, 100% { opacity: 1; }
+  92% { opacity: 0.55; }
+  93% { opacity: 1; }
+  95% { opacity: 0.7; }
+  96% { opacity: 1; }
+}
+.tube-flicker {
+  animation: flicker 9s infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(1.2px); }
+}
+.worker-idle {
+  animation: breathe 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+}
+
+/* Greenbar continuous-form paper for the printout. */
+.greenbar {
+  background-color: oklch(98% 0.01 95);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    oklch(93% 0.045 155) 0 3lh,
+    transparent 3lh 6lh
+  );
+}
+.tractor-holes {
+  background-image: radial-gradient(circle at 50% 50%, var(--office-partition-rail) 0 4px, transparent 4.5px);
+  background-size: 100% 0.5in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phosphor-tail,
+  .crt-cursor,
+  .tube-flicker,
+  .worker-idle {
+    animation: none;
+  }
 }
