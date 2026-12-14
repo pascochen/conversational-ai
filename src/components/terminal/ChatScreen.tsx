@@ -142,7 +142,7 @@ function AssistantBody({
               key={r.id}
               status={r.status === 'running' ? 'agent-working' : r.status}
               name={r.status === 'running' ? r.label : `${DONE_NAME[r.tool] ?? r.tool}: ${r.summary ?? ''}`}
-              duration={r.ms !== undefined ? `${(r.ms / 1000).toFixed(1)}s` : undefined}
+              duration={r.ms !== undefined && r.ms >= 100 ? `${(r.ms / 1000).toFixed(1)}s` : undefined}
             />
           ))}
         </div>
