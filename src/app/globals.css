@@ -39,7 +39,7 @@ body {
   );
 }
 /* On windows wider than 16:9 the photo's edges dissolve into that fill. */
-@media (min-aspect-ratio: 16/9) {
+@media (min-aspect-ratio: 161/90) {
   .office-photo {
     mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
   }
