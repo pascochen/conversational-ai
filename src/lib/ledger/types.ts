@@ -7,6 +7,10 @@ export type Column = {
   numeric?: boolean;
   percent?: boolean;
   integer?: boolean;
+  /** Whole dollars, accounting style. For flux tables where cents are noise. */
+  whole?: boolean;
+  /** Prefix this text cell with another field, set as a mono code (an account number before its name). */
+  codeKey?: string;
   /** Identifiers: set in mono. */
   mono?: boolean;
   /** The cell holds a RunStatus and renders as a StatusBadge. */
