@@ -371,11 +371,10 @@ const varianceReport = tool({
       worksheet: {
         title: `Flux review, November 1998 vs. plan (±${th}%)`,
         columns: [
-          { key: 'account', label: 'Acct', mono: true },
-          { key: 'name', label: 'Account' },
-          { key: 'actual', label: 'Actual', numeric: true },
-          { key: 'budget', label: 'Budget', numeric: true },
-          { key: 'variance', label: 'Var $', numeric: true },
+          { key: 'name', label: 'Account', codeKey: 'account' },
+          { key: 'actual', label: 'Actual', numeric: true, whole: true },
+          { key: 'budget', label: 'Budget', numeric: true, whole: true },
+          { key: 'variance', label: 'Var $', numeric: true, whole: true },
           { key: 'variancePct', label: 'Var %', numeric: true, percent: true },
         ],
         rows: lines.map((l) => ({ ...l, variancePct: l.variancePct ?? '', _flag: l.flagged ? ('warning' as const) : undefined })),

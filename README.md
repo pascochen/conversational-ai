@@ -1,6 +1,6 @@
 # Tickmark
 
-An AI close assistant on a 1998 ledger. Sit down at Dalton Laserworks, a fictional Rochester printer maker, and close November 1998 with an agent that shows its work: each tool it runs is picked up by a coworker in the office, and every figure in its answers links to the ledger rows behind it.
+An AI close assistant on a 1998 ledger. Sit down at Dalton Laserworks, a fictional Rochester printer maker, and close November 1998 with an agent that shows its work. The chat runs on a portrait Kasane CRT on the office counter, and every figure in its answers links to the ledger rows behind it.
 
 ## Run it
 

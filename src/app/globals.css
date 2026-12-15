@@ -6,19 +6,14 @@
    paint the illustration, never the interface on the screen.
    -------------------------------------------------------------------------- */
 :root {
-  --office-wall: oklch(93% 0.012 90);
-  --office-wall-shade: oklch(88% 0.014 88);
-  --office-ceiling: oklch(96% 0.008 95);
-  --office-grid: oklch(84% 0.01 90);
-  --office-light: oklch(99% 0.01 100);
-  --office-partition: oklch(37% 0.055 168);
-  --office-partition-dark: oklch(30% 0.05 168);
+  --office-wall: oklch(70% 0.03 88);
+  --office-ceiling: oklch(93% 0.008 95);
   --office-partition-rail: oklch(26% 0.03 168);
-  --office-carpet: oklch(42% 0.02 250);
-  --crt-beige: oklch(89% 0.028 88);
-  --crt-beige-light: oklch(93% 0.022 90);
-  --crt-beige-shade: oklch(79% 0.034 84);
-  --crt-beige-deep: oklch(70% 0.036 80);
+  /* Toned to the photo's exposure: the counter in front reads about 84%. */
+  --crt-beige: oklch(85.5% 0.03 86);
+  --crt-beige-light: oklch(90% 0.026 88);
+  --crt-beige-shade: oklch(77% 0.035 82);
+  --crt-beige-deep: oklch(66% 0.036 78);
   --phosphor: oklch(78% 0.12 160);
 }
 
@@ -29,7 +24,60 @@ body {
   overflow: hidden;
 }
 
-/* The CRT's glass: scanlines and a soft vignette over the live screen. Kept
+/* The strips either side of the photo on ultrawide windows, painted in the
+   colours of its own edges: ceiling, wall, then the green partitions. */
+.office-fill {
+  background: linear-gradient(
+    to bottom,
+    rgb(96 91 76) 0%,
+    rgb(150 143 120) 18%,
+    rgb(148 141 118) 30%,
+    rgb(110 108 88) 40%,
+    rgb(48 82 66) 52%,
+    rgb(36 70 57) 75%,
+    rgb(24 55 44) 100%
+  );
+}
+/* On windows wider than 16:9 the photo's edges dissolve into that fill. */
+@media (min-aspect-ratio: 161/90) {
+  .office-photo {
+    mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+  }
+}
+
+/* Keeps the top bar legible over the ceiling tiles and lights. */
+.office-topbar {
+  background: linear-gradient(to bottom, oklch(96% 0.008 95 / 0.92), oklch(96% 0.008 95 / 0.6) 70%, transparent);
+}
+
+/* ---- The Kasane CRT ------------------------------------------------------ */
+.crt-housing {
+  background:
+    linear-gradient(100deg, oklch(100% 0 0 / 0.18), transparent 30%),
+    linear-gradient(180deg, var(--crt-beige-light), var(--crt-beige) 45%, var(--crt-beige-shade));
+  box-shadow:
+    inset 0 1.5px 0 oklch(98% 0.012 90),
+    inset 1.5px 0 0 oklch(96% 0.016 90 / 0.7),
+    inset -2px 0 0 oklch(76% 0.034 82 / 0.6),
+    inset 0 -2px 0 var(--crt-beige-deep),
+    0 22px 40px -18px oklch(22% 0.03 70 / 0.5),
+    0 4px 10px oklch(22% 0.03 70 / 0.18);
+}
+/* The step down from the bezel to the tube: shadow at the top, light at the bottom. */
+.crt-recess {
+  background: linear-gradient(180deg, oklch(52% 0.02 82), oklch(64% 0.026 82));
+  box-shadow:
+    inset 0 1.5px 2px oklch(25% 0.02 80 / 0.55),
+    0 -1px 0 oklch(70% 0.034 80),
+    0 1.5px 0 oklch(94% 0.018 90);
+}
+/* The recessed foot the housing rests on: in shadow, set back from the front. */
+.crt-plinth {
+  background: linear-gradient(180deg, oklch(48% 0.025 78), oklch(60% 0.03 80));
+  border-radius: 0 0 3px 3px;
+}
+
+/* The CRT's glass: scanlines and curvature over the live screen. Kept
    faint so 13px figures stay crisp; it's atmosphere, not a filter. */
 .crt-glass {
   pointer-events: none;
@@ -41,6 +89,20 @@ body {
     linear-gradient(170deg, oklch(100% 0 0 / 0.1) 0%, transparent 22%),
     repeating-linear-gradient(to bottom, oklch(20% 0.02 250 / 0.035) 0 1px, transparent 1px 3px);
   mix-blend-mode: multiply;
+}
+
+/* Glare from the office lights on curved glass, top left. */
+.crt-glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  background:
+    radial-gradient(110% 60% at 4% -8%, oklch(100% 0 0 / 0.34) 0%, oklch(100% 0 0 / 0.12) 42%, transparent 64%),
+    linear-gradient(118deg, transparent 30%, oklch(100% 0 0 / 0.05) 31%, transparent 46%);
+  box-shadow:
+    inset 0 0 0 1px oklch(25% 0.02 80 / 0.3),
+    inset 0 0 36px oklch(30% 0.03 80 / 0.2);
 }
 
 /* The last characters to arrive glow and settle, like phosphor. */
@@ -72,27 +134,6 @@ body {
   }
 }
 
-/* Fluorescent panel that never quite holds. */
-@keyframes flicker {
-  0%, 91%, 100% { opacity: 1; }
-  92% { opacity: 0.55; }
-  93% { opacity: 1; }
-  95% { opacity: 0.7; }
-  96% { opacity: 1; }
-}
-.tube-flicker {
-  animation: flicker 9s infinite;
-}
-
-@keyframes breathe {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(1.2px); }
-}
-.worker-idle {
-  animation: breathe 4.8s ease-in-out infinite;
-  transform-box: fill-box;
-}
-
 /* Greenbar continuous-form paper for the printout. */
 .greenbar {
   background-color: oklch(98% 0.01 95);
@@ -109,9 +150,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .phosphor-tail,
-  .crt-cursor,
-  .tube-flicker,
-  .worker-idle {
+  .crt-cursor {
     animation: none;
   }
 }

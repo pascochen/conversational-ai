@@ -7,6 +7,20 @@ import { formatCell, money } from '@/lib/client/format';
 import type { Column, Row, SourceRow, Worksheet } from '@/lib/ledger/types';
 
 const ROW_H = 28;
+const PAD_X = 8;
+
+/**
+ * Codes, dates and amounts get exactly the width their longest value needs;
+ * the one free-text column takes what's left. The screen is a portrait CRT,
+ * about 400px of table, so nothing may scroll sideways.
+ */
+function fitWidth(c: Column, rows: Row[]): number | undefined {
+  if (!c.mono && !c.numeric && !c.status) return undefined;
+  if (c.status) return 104;
+  const longest = rows.reduce((n, r) => Math.max(n, formatCell(r[c.key], c).length), c.label.length);
+  const perChar = c.mono ? 7.3 : 6.7;
+  return Math.ceil(longest * perChar + PAD_X * 2 + 2);
+}
 
 export function SheetTable({ columns, rows, onRow, maxRows = 9 }: { columns: Column[]; rows: Row[]; onRow?: (id: string) => void; maxRows?: number }) {
   const defs = useMemo<ColumnDef<Row, unknown>[]>(
@@ -14,19 +28,33 @@ export function SheetTable({ columns, rows, onRow, maxRows = 9 }: { columns: Col
       columns.map((c) => ({
         accessorKey: c.key,
         header: c.label,
+        ...(fitWidth(c, rows) ? { size: fitWidth(c, rows) } : {}),
         meta: { align: c.numeric ? 'numeric' : 'text', content: c.mono ? 'mono' : 'text' },
         cell: ({ row }) => {
           const v = row.original[c.key];
           if (c.status && typeof v === 'string') return <StatusBadge status={v as RunStatus} />;
           const text = formatCell(v, c);
-          return row.original._emphasis ? <span className="font-semibold text-text-primary">{text}</span> : text;
+          // Cells truncate on the narrow screen; the full text stays one hover away.
+          const code = c.codeKey ? String(row.original[c.codeKey] ?? '') : '';
+          if (code)
+            return (
+              <span title={`${code} ${text}`}>
+                <span className="mr-1.5 font-mono text-xs text-text-secondary">{code}</span>
+                {text}
+              </span>
+            );
+          return (
+            <span title={text} className={row.original._emphasis ? 'font-semibold text-text-primary' : undefined}>
+              {text}
+            </span>
+          );
         },
       })),
-    [columns],
+    [columns, rows],
   );
   const height = Math.min(rows.length, maxRows) * ROW_H + 34;
   return (
-    <div style={{ height }} className="border border-border">
+    <div style={{ height, ['--pad-cell-x' as string]: `${PAD_X}px` }} className="border border-border">
       <DataTable
         columns={defs}
         data={rows}
