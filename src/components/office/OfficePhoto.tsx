@@ -7,8 +7,8 @@ export const PHOTO = {
   h: 1530,
   /** Middle of the empty beige panels, between the two men in front. */
   centerX: 1364,
-  /** Where the stand's base meets the counter top, near its front edge. */
-  counterY: 1405,
+  /** Where the housing rests on the counter top, a little back from its front edge. */
+  counterY: 1372,
 };
 
 /**
