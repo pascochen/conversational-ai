@@ -1,4 +1,4 @@
-import type { Cell, Column } from '@/lib/ledger/types';
+import type { Cell, Column } from '@/lib/claims/types';
 
 const usd0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const usd = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

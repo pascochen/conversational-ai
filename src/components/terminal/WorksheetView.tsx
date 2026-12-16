@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { AgentBlock, Button, DataTable, MetricTile, StatusBadge, type RunStatus } from 'tabular-ui';
 import { formatCell, money } from '@/lib/client/format';
-import type { Column, Row, SourceRow, Worksheet } from '@/lib/ledger/types';
+import type { Column, Row, SourceRow, Worksheet } from '@/lib/claims/types';
 
 const ROW_H = 28;
 const PAD_X = 8;
@@ -15,6 +15,7 @@ const PAD_X = 8;
  * about 400px of table, so nothing may scroll sideways.
  */
 function fitWidth(c: Column, rows: Row[]): number | undefined {
+  if (c.width) return c.width;
   if (!c.mono && !c.numeric && !c.status) return undefined;
   if (c.status) return 104;
   const longest = rows.reduce((n, r) => Math.max(n, formatCell(r[c.key], c).length), c.label.length);
@@ -32,7 +33,8 @@ export function SheetTable({ columns, rows, onRow, maxRows = 9 }: { columns: Col
         meta: { align: c.numeric ? 'numeric' : 'text', content: c.mono ? 'mono' : 'text' },
         cell: ({ row }) => {
           const v = row.original[c.key];
-          if (c.status && typeof v === 'string') return <StatusBadge status={v as RunStatus} />;
+          if (c.status && typeof v === 'string')
+            return <StatusBadge status={v as RunStatus}>{c.labelKey ? String(row.original[c.labelKey] ?? '') || undefined : undefined}</StatusBadge>;
           const text = formatCell(v, c);
           // Cells truncate on the narrow screen; the full text stays one hover away.
           const code = c.codeKey ? String(row.original[c.codeKey] ?? '') : '';
@@ -134,11 +136,14 @@ export function WorksheetView({ worksheets, sources, onCite }: Props) {
           {sheet.metrics && (
             <div className="grid grid-cols-3 gap-2">
               {sheet.metrics.map((m) => (
-                <MetricTile key={m.label} size="sm" label={m.label} value={`$${money(m.value)}`} />
+                <MetricTile key={m.label} size="sm" label={m.label} value={m.count ? m.value.toLocaleString("en-US") : `$${money(m.value)}`} />
               ))}
             </div>
           )}
-          <SheetTable columns={sheet.columns} rows={sheet.rows} onRow={(id) => sources[id] && onCite(id)} />
+          <SheetTable columns={sheet.columns} rows={sheet.rows} onRow={(id) => {
+            const key = id.split('#')[0];
+            if (sources[key]) onCite(key);
+          }} />
         </div>
       )}
     </div>
@@ -181,10 +186,10 @@ function Proposal({ sheet, onCite }: { sheet: Worksheet; onCite: (id: string) =>
         <SheetTable columns={sheet.columns} rows={sheet.rows} />
         <p className="text-[12px] text-text-tertiary" aria-live="polite">
           {decision?.kind === 'accepted'
-            ? `You approved ${p.id} for $${money(p.total)}. It's queued for the controller; nothing posts from here.`
+            ? `You approved ${p.id}. It goes to ${p.approver} for sign-off; nothing changes in the claim system from here.`
             : decision?.kind === 'rejected'
-              ? `You rejected ${p.id}. Nothing was posted.`
-              : `Not posted. Debits equal credits at $${money(p.total)}.`}
+              ? `You rejected ${p.id}. Nothing was sent.`
+              : p.note}
         </p>
       </div>
     </AgentBlock>

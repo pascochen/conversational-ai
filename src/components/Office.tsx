@@ -10,7 +10,7 @@ import { ChatScreen } from './terminal/ChatScreen';
 import { Printout } from './Printout';
 import { keyTick, setSound } from '@/lib/client/sound';
 import { useTerminal } from '@/lib/client/useTerminal';
-import type { StreamEvent } from '@/lib/ledger/types';
+import type { StreamEvent } from '@/lib/claims/types';
 
 const TOP_BAR = 56;
 const MIN_SCREEN = 460;
@@ -95,9 +95,9 @@ export function Office() {
         <div className="office-topbar absolute inset-x-0 top-0 z-20 flex h-14 items-center justify-between px-4 sm:px-6">
           <div className="flex items-baseline gap-3">
             <span className="font-heading text-[22px] leading-none text-text-primary">
-              Tickmark<span className="text-text-agent">✓</span>
+              Rochester Life<span className="text-text-agent"> ·</span> Claims
             </span>
-            <span className="hidden text-[13px] text-text-secondary md:inline">An AI close assistant, on a 1998 ledger</span>
+            <span className="hidden text-[13px] text-text-secondary md:inline">An AI claims assistant, on a 1998 claims desk</span>
           </div>
           <div className="flex items-center gap-1">
             <IconButton aria-label={sound ? 'Turn office sound off' : 'Turn office sound on'} onClick={toggleSound}>
@@ -105,7 +105,7 @@ export function Office() {
             </IconButton>
             <Button variant="ghost" size="sm" disabled={!answered} onClick={() => setPrinting(true)}>
               <Printer aria-hidden="true" />
-              Print findings
+              Print notes
             </Button>
           </div>
         </div>

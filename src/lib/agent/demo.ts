@@ -1,6 +1,6 @@
-import { JOURNAL } from '../ledger/data';
-import { runTool, type ToolContext } from '../ledger/tools';
-import type { StreamEvent } from '../ledger/types';
+import { CLAIMS, POLICIES } from '../claims/data';
+import { runTool, type ToolContext } from '../claims/tools';
+import type { StreamEvent } from '../claims/types';
 
 /**
  * Runs when no ANTHROPIC_API_KEY is set: local development and previews.
@@ -11,6 +11,7 @@ import type { StreamEvent } from '../ledger/types';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const money = (n: number) => `$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const md = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(2, 4)}`;
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((res) => {
     const t = setTimeout(res, ms);
@@ -37,91 +38,125 @@ async function call(name: string, input: Record<string, unknown>, ctx: ToolConte
   return result.forModel as Record<string, any>;
 }
 
-const entriesFor = (account: string, vendor: string) =>
-  [...new Set(JOURNAL.filter((l) => l.account === account && l.vendor?.startsWith(vendor)).map((l) => l.entry))];
+const find = (kind: string, f: any[]) => f.filter((x) => x.kind === kind);
 
 export async function runDemoTurn(message: string, ctx: ToolContext, send: Send, signal: AbortSignal) {
   const q = message.toLowerCase();
-  for (const piece of ['Deciding which records answer this. ', 'Starting from the ledger, not from memory.']) {
+  for (const piece of ['Deciding which files answer this. ', 'Starting from the claim system, not from memory.']) {
     send({ t: 'thinking', d: piece });
     await sleep(260, signal);
   }
 
-  if (/reconcil|bank|cash|1010/.test(q)) {
-    const r = await call('reconcile_bank', {}, ctx, send, signal);
-    const dup = r.duplicatePayments[0];
-    const mm = r.amountMismatches[0];
-    const chk = (s: string) => s.replace('CHK ', '');
-    await streamText(
-      `Cash reconciles at **${money(r.adjustedBank)}**, but Kestrel Toner Supply invoice ${dup.invoice} was paid twice: check ${chk(dup.payments[0].check)} on 11/09 [${dup.payments[0].entry}] and check ${chk(dup.payments[1].check)} on 11/23 [${dup.payments[1].entry}]. Both cleared the bank [${dup.payments[0].clearedBank}] [${dup.payments[1].clearedBank}], so the ${money(dup.amountEach)} overpayment doesn't show as a reconciling item.\n\n` +
-        `The 11/18 deposit was keyed as ${money(mm.book)} and the bank credited ${money(mm.bankAmount)} [${mm.entry}] [${mm.bank}]. The ${money(mm.difference)} difference divides by 9, which points to a transposition.\n\n` +
-        `The rest is timing: a deposit in transit [${r.depositsInTransit[0].entry}], two outstanding checks [${r.outstandingChecks[0].entry}] [${r.outstandingChecks[1].entry}], a ${money(45)} service charge [${r.bankOnlyItems[0].bankLine}] and ${money(312.18)} of interest [${r.bankOnlyItems[1].bankLine}].\n\n` +
-        `Next step: ask Kestrel for a refund or a credit against KT-7826.`,
-      send,
-      signal,
-    );
-    return;
-  }
-  if (/accru|freight|unrecord|liabilit/.test(q)) {
-    const a = await call('review_accruals', {}, ctx, send, signal);
-    const pje = await call(
-      'draft_journal_entry',
+  // A named policyholder: look them up and, if a loss is described, draft the FNOL.
+  const holder = POLICIES.find((p) => new RegExp(`\\b${p.holder.split(' ').pop()!.toLowerCase()}\\b`).test(q));
+  if (holder && /tree|limb|fell|car|report|caller|fnol/.test(q)) {
+    const f = await call('find_policy', { query: holder.holder.split(' ')[1] }, ctx, send, signal);
+    const auto = f.policies.find((p: any) => p.line === 'auto');
+    if (!auto) {
+      await streamText(`${holder.holder} has no auto policy with us [${holder.id}], so damage to the car isn't covered here. Next step: ask whether the car is insured elsewhere.`, send, signal);
+      return;
+    }
+    const comp = auto.coverages.find((c: any) => c.code === 'COMP');
+    const d = await call(
+      'draft_fnol',
       {
-        memo: 'Accrue November freight, Pacific Overland',
-        reason: `${a.novemberLoads.length} loads shipped with no invoice, at ${money(a.averagePerLoad)} per load (Sep–Oct average)`,
-        lines: [
-          { account: '6100', debit: a.estimatedAccrual, credit: 0 },
-          { account: '2150', debit: 0, credit: a.estimatedAccrual },
-        ],
+        policy_id: auto.id,
+        caller: `${holder.holder}, named insured`,
+        loss_date: '1998-12-06',
+        peril: 'falling_object',
+        description: 'Ice-laden limb fell on the parked car overnight; rear window broken, trunk lid dented',
+        location: `${auto.address}`,
+        injuries: false,
+        urgent_needs: 'Rear window open to the weather; needs a tarp or glass shop today',
       },
       ctx,
       send,
       signal,
     );
-    const last = a.novemberLoads[a.novemberLoads.length - 1];
     await streamText(
-      `November freight is unrecorded. Pacific Overland Freight hauled ${a.novemberLoads.length} loads, from [${a.novemberLoads[0].id}] to [${last.id}], and no carrier invoice is posted, so 6100 reads $0.00 against a $13,000.00 budget.\n\n` +
-        `At the September–October rate of ${money(a.averagePerLoad)} per load, the accrual is **${money(a.estimatedAccrual)}**. I drafted it for approval [${pje.id}]: debit 6100, credit 2150. The amount is unverified until the invoice arrives.\n\n` +
-        `Next step: approve ${pje.id}, then reverse it on 12/01 when Pacific Overland bills.`,
+      `${holder.holder} has comprehensive on the ${auto.insured} [${auto.id}], with a **${money(comp?.deductible ?? 0)} deductible**, so a falling limb is covered once an adjuster sees the damage.\n\n` +
+        `I drafted the first notice of loss for approval [${d.id}] with an opening reserve of ${money(d.openingReserve)} and ${d.suggestedAdjuster?.name ?? 'the manager'} to assign. Loss date and damage are from the caller, unverified until inspection.\n\n` +
+        `You can tell the caller: "You're covered for this, less your ${money(comp?.deductible ?? 0)} deductible. Tape plastic over the window tonight and keep the receipt; we pay that too."`,
       send,
       signal,
     );
     return;
   }
-  if (/varian|flux|budget|over|plan/.test(q)) {
-    const v = await call('variance_report', {}, ctx, send, signal);
-    const f = (code: string) => v.lines.find((l: any) => l.account === code);
-    const y2k = entriesFor('6300', 'Millennium');
+  if (/caller|on the (phone|line)|report(ing)? a|fnol|first notice|tree.*car/.test(q)) {
     await streamText(
-      `Three lines are over both 10% and $1,000. Y2K consulting is the largest: **${money(f('6300').actual)}** against a ${money(f('6300').budget)} plan, from two Millennium Bridge invoices ${y2k.map((e) => `[${e}]`).join(' ')}.\n\n` +
-        `Travel is ${money(f('6500').actual)} against ${money(f('6500').budget)}, mostly the Comdex trip [${entriesFor('6500', 'USAir')[0]}]. Freight Out reads $0.00 against $13,000.00. That's a missing accrual, not a saving.\n\n` +
-        `Revenue and cost of sales are within plan. Next step: review accruals to size the freight entry.`,
+      `First, is everyone safe, and was anyone hurt? If anyone is, they should call 911 before anything else.\n\n` +
+        `Then I need the policyholder's name or policy number, and when it happened. Ask her: "Is the car parked where the tree fell, and can it be driven?"`,
       send,
       signal,
     );
     return;
   }
-  if (/kestrel|duplicate|twice|paid/.test(q)) {
-    const s = await call('search_ledger', { vendor: 'kestrel' }, ctx, send, signal);
-    const pays = s.lines.filter((l: any) => l.account === '1010' && l.ref?.includes('KT-7781'));
+  if (/clm-\d{4}|coverage|covered|cancel/.test(q)) {
+    const id = q.match(/clm-\d{4}/)?.[0]?.toUpperCase() ?? find('Coverage question', (runTool('triage_scan', {}, ctx).result.forModel as any).findings)[0].claim;
+    const c = await call('check_coverage', { claim_id: id }, ctx, send, signal);
+    const issues = c.issues.length ? ` ${c.issues[0]}` : '';
     await streamText(
-      `Yes. Invoice KT-7781 for **$48,210.00** was paid by two checks: [${pays[0].entry}] on 11/09 and [${pays[1].entry}] on 11/23. The second voucher came from batch 47, re-keyed after the outage [CL-04].\n\n` +
-        `Kestrel's other invoices, KT-7804 and KT-7826, were each posted once. Next step: ask Kestrel for a refund, or apply the overpayment to KT-7826.`,
+      `${c.verdict === 'In question' ? 'Coverage is in question' : c.verdict} [${id}] [${c.policy}].${issues}\n\n` +
+        (c.netPayable !== null ? `On the current estimate of ${money(c.estimate)}, net payable is **${money(c.netPayable)}** after the deductible.\n\n` : '') +
+        (c.siuReferralRecommended ? `${c.fraudIndicators.length} fraud indicators, which meets the SIU referral rule. Indicators aren't proof; this is a referral, not a denial.\n\n` : '') +
+        `Next step: ${c.cancellationInDoubt ? 'send it to underwriting before anyone tells the insured it is denied.' : c.siuReferralRecommended ? 'refer to SIU and keep the insured updated as usual.' : 'confirm the estimate at inspection.'}`,
       send,
       signal,
     );
     return;
   }
-  if (/trial|tb\b|foot/.test(q)) {
-    await call('trial_balance', {}, ctx, send, signal);
-    await streamText(`The unadjusted trial balance foots: debits equal credits at 11/30/98. It doesn't include the freight accrual or the bank items yet. Next step: reconcile cash.`, send, signal);
+  if (/theft|siu|fraud|suspicious|accord/.test(q)) {
+    const theft = CLAIMS.find((c) => /theft of vehicle/i.test(c.peril))!;
+    const c = await call('check_coverage', { claim_id: theft.id }, ctx, send, signal);
+    const a = await call('propose_action', { claim_id: theft.id, action: 'refer_to_siu', reason: `${c.fraudIndicators.length} indicators on [${theft.id}]: ${c.fraudIndicators.slice(0, 3).join('; ')}` }, ctx, send, signal);
+    await streamText(
+      `The theft of the Honda [${theft.id}] meets the SIU referral rule with **${c.fraudIndicators.length} indicators**: ${c.fraudIndicators.slice(0, 3).join('; ').toLowerCase()}.\n\n` +
+        `The policy does cover it [${c.policy}], so this is a referral, not a denial. I drafted it for approval [${a.id}].\n\n` +
+        `Next step: keep the insured's normal contact schedule while SIU reviews.`,
+      send,
+      signal,
+    );
     return;
   }
-  const c = await call('close_status', {}, ctx, send, signal);
-  const open = c.tasks.filter((t: any) => !['passed', 'skipped'].includes(t.status));
+  if (/workload|adjuster|overdue|who|reassign|whitcomb|stale/.test(q)) {
+    const w = await call('adjuster_workload', {}, ctx, send, signal);
+    const away = w.adjusters.find((a: any) => a.status === 'on leave');
+    const busiest = [...w.adjusters].filter((a: any) => a.status === 'active').sort((a: any, b: any) => b.open - a.open)[0];
+    const lightest = [...w.adjusters].filter((a: any) => a.status === 'active' && /auto/i.test(a.role)).sort((a: any, b: any) => a.open - b.open)[0];
+    const none = w.adjusters.find((a: any) => a.id === 'none');
+    await streamText(
+      `${away.name} has been on leave since 11/16 and still holds ${away.open} open files. ${away.overdue.length} have had no contact for over 15 business days: ${away.overdue.map((x: string) => `[${x}]`).join(' ')}.\n\n` +
+        `${none.open} new claims have no adjuster. ${busiest.name} carries the most (${busiest.open}); ${lightest.name} has the most room on the auto side (${lightest.open}).\n\n` +
+        `Next step: reassign the overdue files to ${lightest.name} and call those insureds today.`,
+      send,
+      signal,
+    );
+    return;
+  }
+  if (!/attention|triage|priorit|first|today|problem/.test(q) && /queue|storm|list|open claims/.test(q)) {
+    const r = await call('claims_queue', { storm_only: /storm/.test(q) }, ctx, send, signal);
+    await streamText(
+      `${r.matched} claims are open${/storm/.test(q) ? ' from the storm' : ''}, carrying ${money(r.totalReserves)} in reserves. **${r.unassigned} have no adjuster**, all reported since 12/01.\n\n` +
+        `Next step: ask me what needs attention first; the triage scan ranks them.`,
+      send,
+      signal,
+    );
+    return;
+  }
+
+  const t = await call('triage_scan', {}, ctx, send, signal);
+  const f = t.findings;
+  const siu = find('SIU referral', f)[0];
+  const cq = find('Coverage question', f)[0];
+  const dup = find('Duplicate invoice', f);
+  const under = find('Under-reserved', f)[0];
+  const overdue = find('Overdue contact', f);
+  const unassigned = find('Unassigned', f);
+  const dupPayLater = CLAIMS.find((c) => c.id === dup[1]?.claim);
   await streamText(
-    `${open.length} of ${c.tasks.length} close tasks are open. Bank reconciliation [CL-03] and the AP duplicate check [CL-04] need review, accruals [CL-05] and the flux review [CL-07] haven't started, and the Y2K memo is stale [CL-09].\n\n` +
-      `I'd start with cash, since it touches both review items. Ask me to reconcile 1010.`,
+    `Three files need a decision today. A ${money(650)} tree-removal invoice is on both the Pellegrino home and auto claims [${dup[0].claim}] [${dup[1].claim}], and the auto side is ${dupPayLater?.state === 'ready to pay' ? 'queued to pay' : 'open'}. A frozen-pipe claim sits on a policy cancelled with 7 days' notice instead of 15 [${cq.claim}], so the cancellation may not hold. A vehicle theft meets the SIU referral rule [${siu.claim}].\n\n` +
+      `The kitchen fire [${under.claim}] is reserved ${money(6000)} against a **${money(27850)}** estimate, over the adjuster's authority. ${overdue.length} files belonging to an adjuster on leave haven't had contact in over 15 business days, and ${unassigned.length} new claims have no adjuster.\n\n` +
+      `Next step: hold the duplicate payment before it goes out on ${md('1998-12-08')}.`,
     send,
     signal,
   );

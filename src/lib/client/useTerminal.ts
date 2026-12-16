@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import type { SourceRow, StreamEvent, Worksheet } from '@/lib/ledger/types';
+import type { SourceRow, StreamEvent, Worksheet } from '@/lib/claims/types';
 
 export type Run = {
   id: string;

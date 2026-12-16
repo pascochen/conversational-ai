@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, type ReactNode } from 'react';
-import type { SourceRow } from '@/lib/ledger/types';
+import type { SourceRow } from '@/lib/claims/types';
 
 type Props = {
   text: string;
