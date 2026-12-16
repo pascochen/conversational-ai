@@ -45,9 +45,128 @@ body {
   }
 }
 
-/* Keeps the top bar legible over the ceiling tiles and lights. */
-.office-topbar {
-  background: linear-gradient(to bottom, oklch(96% 0.008 95 / 0.92), oklch(96% 0.008 95 / 0.6) 70%, transparent);
+/* ---- The menu bar, Windows 95 style --------------------------------------
+   A silver strip with the 95 bevel: light edges top-left, dark bottom-right,
+   two pixels deep. Buttons share the bevel and invert it when pressed. */
+:root {
+  --w95-face: #c3c3c3;
+  --w95-light: #ffffff;
+  --w95-hilite: #dfdfdf;
+  --w95-shadow: #808080;
+  --w95-dark: #0a0a0a;
+  --w95-raised: inset -1px -1px var(--w95-dark), inset 1px 1px var(--w95-light), inset -2px -2px var(--w95-shadow), inset 2px 2px var(--w95-hilite);
+  --w95-pressed: inset -1px -1px var(--w95-light), inset 1px 1px var(--w95-dark), inset -2px -2px var(--w95-hilite), inset 2px 2px var(--w95-shadow);
+}
+/* Floating 95 push buttons over the photo. Selectors carry `button.` so
+   they also reach the About window, which renders outside the page tree. */
+button.win95-btn {
+  height: 32px !important;
+  gap: 6px !important;
+  padding: 0 10px 0 6px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--w95-face) !important;
+  box-shadow: var(--w95-raised), 2px 2px 0 rgb(0 0 0 / 0.25) !important;
+  color: var(--w95-dark) !important;
+  font-family: var(--font-golos), Tahoma, sans-serif !important;
+  font-size: 13px !important;
+}
+button.win95-logo-btn {
+  padding: 0 12px !important;
+}
+button.win95-btn:active:not(:disabled),
+button.win95-btn[aria-pressed='true'],
+button.win95-btn[data-popup-open] {
+  box-shadow: var(--w95-pressed), 2px 2px 0 rgb(0 0 0 / 0.25) !important;
+}
+button.win95-btn[aria-pressed='true'] > *,
+button.win95-btn:active:not(:disabled) > * {
+  transform: translate(1px, 1px);
+}
+button.win95-btn:focus-visible {
+  outline: 1px dotted var(--w95-dark) !important;
+  outline-offset: -5px !important;
+}
+button.win95-btn:disabled {
+  color: var(--w95-shadow) !important;
+  text-shadow: 1px 1px var(--w95-light);
+  opacity: 1 !important;
+}
+button.win95-btn:disabled img {
+  filter: grayscale(1) opacity(0.5);
+}
+
+/* The About window: typesafe.ai's black title bar on a 95 window. */
+.win95-window {
+  width: min(480px, calc(100vw - 32px)) !important;
+  max-width: none !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--w95-face) !important;
+  box-shadow: var(--w95-raised), 6px 6px 0 rgb(0 0 0 / 0.35) !important;
+  font-family: var(--font-golos), Tahoma, sans-serif;
+}
+.win95-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 3px 3px 0;
+  padding: 3px 3px 3px 8px;
+  background: #1c1c1c;
+}
+.win95-title {
+  color: #fff !important;
+  font-family: var(--font-mono, ui-monospace, monospace) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em;
+}
+.win95-close {
+  width: 20px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--w95-face);
+  box-shadow: var(--w95-raised);
+  color: var(--w95-dark);
+  font: 700 14px/1 Tahoma, sans-serif;
+}
+.win95-close:active {
+  box-shadow: var(--w95-pressed);
+}
+.win95-close:focus-visible {
+  outline: 1px dotted var(--w95-dark);
+  outline-offset: -4px;
+}
+.win95-body {
+  padding: 16px 16px 14px;
+}
+.win95-mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.02em;
+}
+.win95-sunken-well {
+  background: #fff;
+  box-shadow: inset -1px -1px var(--w95-light), inset 1px 1px var(--w95-shadow), inset -2px -2px var(--w95-hilite), inset 2px 2px var(--w95-dark);
+}
+
+/* Muted: the 95 tray's red no-entry sign over the speaker. */
+.win95-speaker {
+  position: relative;
+  display: inline-flex;
+}
+.win95-speaker[data-muted='true']::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #d00000;
+  border-radius: 50%;
+  background: linear-gradient(45deg, transparent 44%, #d00000 44%, #d00000 56%, transparent 56%);
 }
 
 /* ---- The CRT ------------------------------------------------------ */

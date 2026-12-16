@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from 'next';
+import { Golos_Text } from 'next/font/google';
 import './globals.css';
+
+// The menu bar's face, per Tabular UI's typography page.
+const golos = Golos_Text({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-golos', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'Rochester Life · An AI claims assistant on a 1998 claims desk',
@@ -17,7 +21,7 @@ export const viewport: Viewport = { themeColor: '#2c4a3f' };
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   // Light ("paper") is the mode on purpose: the screen is a claim form. No useTheme().
   return (
-    <html lang="en" data-theme="light">
+    <html lang="en" data-theme="light" className={golos.variable}>
       <body>{children}</body>
     </html>
   );
