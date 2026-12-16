@@ -60,7 +60,7 @@ export function ChatScreen({ terminal }: Props) {
     <div className="relative flex h-full min-h-0 flex-col bg-canvas">
       <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
         <p className="truncate font-mono text-[11px] uppercase tracking-[0.08em] text-text-secondary">
-          Claims desk · Ice storm week
+          A conversational AI agent on a 1998 claims desk
         </p>
         <div className="flex items-center gap-1.5">
           {demo && <StatusBadge status="stale">Demo answers</StatusBadge>}
@@ -80,10 +80,10 @@ export function ChatScreen({ terminal }: Props) {
         empty={
           <div className="space-y-5">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary">Rochester Life Insurance Co. · Rochester, NY</p>
-              <h1 className="mt-3 font-heading text-[30px] leading-[1.1] text-text-primary">The storm claims are still coming in.</h1>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary">Claims Dept. · Mon 12/07/98 · CAT 98-14</p>
+              <h1 className="mt-3 font-heading text-[30px] leading-[1.1] text-text-primary"><span className="block">49 open claims.</span><span className="block">11 have no adjuster.</span></h1>
               <p className="mt-2 max-w-[44ch] text-[14px] leading-normal text-text-body">
-                The ice storm took the power out across Monroe County last week. The claims assistant takes first notice with you, checks coverage, and shows its work.
+                Ice storm claims are still coming in, and one adjuster is out on leave. The assistant takes first notice of loss, checks coverage against the policy, and cites the file for every answer.
               </p>
             </div>
           <ChatStarter
