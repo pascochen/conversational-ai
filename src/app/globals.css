@@ -274,3 +274,11 @@ button.win95-btn:disabled img {
     animation: none;
   }
 }
+
+/* iOS Safari zooms the page into any field under 16px on focus, which
+   throws the CRT layout off the screen. Phones get 16px in the composer. */
+@media (max-width: 719px) {
+  textarea {
+    font-size: 16px !important;
+  }
+}

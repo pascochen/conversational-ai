@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowCounterClockwise } from '@phosphor-icons/react';
 import {
   ChatComposer,
@@ -20,7 +20,8 @@ import { WorksheetView } from './WorksheetView';
 
 const SUGGESTIONS = [
   'What needs attention in the queue today?',
-  "I've got a caller: a tree came down on her car",
+  // Named, so a visitor can finish the intake: they don't know who's in the book.
+  'Denise Okonjo is on the phone: a tree came down on her car',
   'Is the Dunleavy pipe claim covered?',
   'Who is overloaded, and which files are overdue?',
 ];
@@ -30,11 +31,22 @@ type Props = {
 };
 
 export function ChatScreen({ terminal }: Props) {
-  const { turns, sources, busy, demo, send, stop, reset } = terminal;
+  const { turns, sources, busy, demo, decisions, send, stop, reset, decide } = terminal;
   const composer = useRef<ChatComposerHandle>(null);
   const [cited, setCited] = useState<string | null>(null);
   const onCite = useCallback((id: string) => setCited(id), []);
   const closeSource = useCallback(() => setCited(null), []);
+
+  // A question that failed goes back in the box, so sending it again is one key.
+  const refilled = useRef<string | null>(null);
+  useEffect(() => {
+    const last = turns.at(-1);
+    const asked = turns.at(-2);
+    if (last?.role !== 'assistant' || last.status !== 'error' || asked?.role !== 'user') return;
+    if (refilled.current === last.id) return;
+    refilled.current = last.id;
+    composer.current?.fill(asked.text);
+  }, [turns]);
 
   const chatTurns = useMemo<ChatTurn[]>(
     () =>
@@ -50,10 +62,10 @@ export function ChatScreen({ terminal }: Props) {
               reasoning: t.thinking
                 ? { text: t.thinking, status: t.thinkingSeconds !== undefined || t.text || t.runs.length ? 'done' : 'streaming', durationSeconds: t.thinkingSeconds, startedAt: t.at }
                 : undefined,
-              text: hasBody(t) ? <AssistantBody t={t} sources={sources} onCite={onCite} /> : undefined,
+              text: hasBody(t) ? <AssistantBody t={t} sources={sources} onCite={onCite} decisions={decisions} onDecide={decide} /> : undefined,
             },
       ),
-    [turns, sources, onCite],
+    [turns, sources, onCite, decisions, decide],
   );
 
   return (
@@ -129,10 +141,14 @@ function AssistantBody({
   t,
   sources,
   onCite,
+  decisions,
+  onDecide,
 }: {
   t: AssistantTurn;
   sources: ReturnType<typeof useTerminal>['sources'];
   onCite: (id: string) => void;
+  decisions: ReturnType<typeof useTerminal>['decisions'];
+  onDecide: ReturnType<typeof useTerminal>['decide'];
 }) {
   return (
     <div>
@@ -150,7 +166,7 @@ function AssistantBody({
       )}
       {t.text && <AnswerText text={t.text} streaming={t.status === 'streaming'} sources={sources} onCite={onCite} />}
       {t.status !== 'streaming' && t.worksheets.length > 0 && (
-        <WorksheetView worksheets={t.worksheets} sources={sources} onCite={onCite} />
+        <WorksheetView worksheets={t.worksheets} sources={sources} onCite={onCite} decisions={decisions} onDecide={onDecide} />
       )}
       {t.status === 'stopped' && <p className="mt-2 text-[12px] text-text-tertiary">Stopped. Nothing after this point was read.</p>}
       {t.error && (

@@ -6,7 +6,7 @@ import { toPng } from 'html-to-image';
 import { DownloadSimple, X } from '@phosphor-icons/react';
 import { Button, IconButton } from 'tabular-ui';
 import { printLine } from '@/lib/client/sound';
-import type { Turn } from '@/lib/client/useTerminal';
+import type { Decision, Turn } from '@/lib/client/useTerminal';
 
 const COLS = 64;
 
@@ -25,7 +25,7 @@ function wrap(text: string, width = COLS - 4): string[] {
   return out;
 }
 
-function buildLines(turns: Turn[]): string[] {
+function buildLines(turns: Turn[], decisions: Record<string, Decision>): string[] {
   const rule = '='.repeat(COLS);
   const now = new Date();
   const hhmm = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -49,7 +49,9 @@ function buildLines(turns: Turn[]): string[] {
     lines.push('');
     for (const l of wrap(t.text.replace(/\*\*/g, ''))) lines.push(`    ${l}`);
     for (const w of t.worksheets.filter((w) => w.proposal)) {
-      lines.push('', `    PROPOSED ${w.proposal!.id}  ${w.proposal!.memo}`.slice(0, COLS));
+      const d = decisions[w.proposal!.id];
+      const state = d ? (d.kind === 'accepted' ? 'APPROVED' : 'REJECTED') : 'PROPOSED';
+      lines.push('', `    ${state} ${w.proposal!.id}  ${w.proposal!.memo}`.slice(0, COLS));
       for (const r of w.rows) {
         const label = `      ${String(r.field).toUpperCase().padEnd(16).slice(0, 16)} `;
         wrap(String(r.value ?? ''), COLS - label.length).forEach((l, i) => lines.push(i ? ' '.repeat(label.length) + l : label + l));
@@ -59,6 +61,7 @@ function buildLines(turns: Turn[]): string[] {
   }
   lines.push(
     'FICTIONAL INSURER AND CLAIMS. ANSWERS BY AN AI ASSISTANT.',
+    'TRY THE DESK: CONVERSATIONALAGENT.APP',
     '*** END OF REPORT ***',
   );
   return lines;
@@ -68,8 +71,8 @@ function buildLines(turns: Turn[]): string[] {
  * The findings on greenbar continuous-form paper, fed out line by line, and
  * downloadable as an image: the thing people post.
  */
-export function Printout({ turns, onClose }: { turns: Turn[]; onClose: () => void }) {
-  const lines = useMemo(() => buildLines(turns), [turns]);
+export function Printout({ turns, decisions, onClose }: { turns: Turn[]; decisions: Record<string, Decision>; onClose: () => void }) {
+  const lines = useMemo(() => buildLines(turns, decisions), [turns, decisions]);
   const [reduced] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [shown, setShown] = useState(() => (reduced ? lines.length : 0));
   const [saving, setSaving] = useState(false);

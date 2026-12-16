@@ -13,7 +13,7 @@ const MAX_TOOL_ROUNDS = 8;
 const MAX_HISTORY_BYTES = 700_000;
 const MAX_MESSAGE_CHARS = 800;
 
-type Body = { message?: unknown; history?: unknown };
+type Body = { message?: unknown; history?: unknown; notes?: unknown };
 
 export async function POST(req: Request) {
   let body: Body;
@@ -26,6 +26,7 @@ export async function POST(req: Request) {
   if (!message || message.length > MAX_MESSAGE_CHARS) {
     return Response.json({ error: `Questions are 1 to ${MAX_MESSAGE_CHARS} characters.` }, { status: 400 });
   }
+  const note = decisionNote(body.notes);
   const history = parseHistory(body.history);
   if (!history) return Response.json({ error: 'This conversation is too long. Start a new one.' }, { status: 413 });
 
@@ -35,23 +36,20 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (e: StreamEvent) => controller.enqueue(encoder.encode(JSON.stringify(e) + '\n'));
+      let sentOutput = false;
+      const send = (e: StreamEvent) => {
+        if (e.t === 'text' || e.t === 'tool') sentOutput = true;
+        controller.enqueue(encoder.encode(JSON.stringify(e) + '\n'));
+      };
       try {
         if (!limit.ok) {
-          send({
-            t: 'error',
-            code: limit.reason,
-            message:
-              limit.reason === 'budget'
-                ? 'The terminal has hit its question limit for today. It resets at midnight UTC.'
-                : `You've reached this hour's question limit. Try again in ${Math.ceil(limit.retryAfterSec / 60)} minutes.`,
-          });
+          // A visitor over the limit still gets a working desk: scripted answers
+          // from the real tools, which cost nothing. The screen badges them.
+          await runDemoTurn(message, proposalCtx(history), send, req.signal);
+          send({ t: 'done', remaining: 0 });
           return;
         }
-        // Count proposals already in the conversation so ids stay unique per chat.
-        const seen = JSON.stringify(history);
-        const counts = { FNOL: new Set(seen.match(/FNOL-\d{3}/g)).size, ACT: new Set(seen.match(/ACT-\d{3}/g)).size };
-        const ctx: ToolContext = { nextProposalId: (prefix) => `${prefix}-${String(++counts[prefix]).padStart(3, '0')}` };
+        const ctx = proposalCtx(history);
 
         if (!process.env.ANTHROPIC_API_KEY) {
           await runDemoTurn(message, ctx, send, req.signal);
@@ -59,12 +57,19 @@ export async function POST(req: Request) {
           return;
         }
 
-        const messages = await runAgentTurn(history, message, ctx, send, req.signal);
+        const messages = await runAgentTurn(history, message + note, ctx, send, req.signal);
         send({ t: 'history', messages });
         send({ t: 'done', remaining: limit.remaining });
       } catch (err) {
         if (req.signal.aborted) return;
         console.error('[chat]', err);
+        // The model refused the call before saying anything (spend cap reached,
+        // key revoked, overloaded): answer from the script instead of a dead end.
+        if (!sentOutput && err instanceof Anthropic.APIError) {
+          await runDemoTurn(message, proposalCtx(history), send, req.signal);
+          send({ t: 'done', remaining: 0 });
+          return;
+        }
         send({ t: 'error', code: 'server', message: errorCopy(err) });
       } finally {
         controller.close();
@@ -140,6 +145,29 @@ async function runAgentTurn(
     messages.push({ role: 'user', content: results });
   }
   return messages;
+}
+
+/** Proposal ids stay unique per chat: count the ones already in the conversation. */
+function proposalCtx(history: Anthropic.Beta.BetaMessageParam[]): ToolContext {
+  const seen = JSON.stringify(history);
+  const counts = { FNOL: new Set(seen.match(/FNOL-\d{3}/g)).size, ACT: new Set(seen.match(/ACT-\d{3}/g)).size };
+  return { nextProposalId: (prefix) => `${prefix}-${String(++counts[prefix]).padStart(3, '0')}` };
+}
+
+const VERB = { accepted: 'approved', rejected: 'rejected', undone: 'took back their decision on' } as const;
+
+/**
+ * Approvals are made on the screen, not through a tool. The client sends each
+ * change once, with the next question; it reaches the model as a line after
+ * the question. Ids and verbs are checked, so no free text gets through.
+ */
+function decisionNote(raw: unknown): string {
+  if (!Array.isArray(raw)) return '';
+  const lines = raw
+    .slice(0, 20)
+    .filter((n): n is { id: string; kind: keyof typeof VERB } => n && typeof n.id === 'string' && /^(ACT|FNOL)-\d{3}$/.test(n.id) && n.kind in VERB)
+    .map((n) => `the person ${VERB[n.kind]} ${n.id}`);
+  return lines.length ? `\n\n(Terminal note: on screen, ${lines.join('; ')}.)` : '';
 }
 
 function parseHistory(raw: unknown): Anthropic.Beta.BetaMessageParam[] | null {

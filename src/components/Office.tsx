@@ -128,7 +128,7 @@ export function Office() {
           </div>
         )}
 
-        <AnimatePresence>{printing && <Printout turns={terminal.turns} onClose={() => setPrinting(false)} />}</AnimatePresence>
+        <AnimatePresence>{printing && <Printout turns={terminal.turns} decisions={terminal.decisions} onClose={() => setPrinting(false)} />}</AnimatePresence>
       </main>
     </TooltipProvider>
   );

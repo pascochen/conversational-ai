@@ -13,6 +13,17 @@ import { SheetTable } from './WorksheetView';
  */
 export function SourceDrawer({ source, onClose }: { source: SourceRow | null; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const open = Boolean(source);
+  // On close, focus goes back to the citation that opened the drawer, not to the page.
+  useEffect(() => {
+    if (!open) return;
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      const el = opener.current;
+      if (el?.isConnected) el.focus({ preventScroll: true });
+    };
+  }, [open]);
   useEffect(() => {
     if (!source) return;
     // preventScroll: the drawer starts below the screen's clipped edge, and a

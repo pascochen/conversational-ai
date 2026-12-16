@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { AgentBlock, Button, DataTable, MetricTile, StatusBadge, type RunStatus } from 'tabular-ui';
-import { formatCell, money } from '@/lib/client/format';
+import { clock, formatCell, money } from '@/lib/client/format';
+import type { Decision } from '@/lib/client/useTerminal';
 import type { Column, Row, SourceRow, Worksheet } from '@/lib/claims/types';
 
 const ROW_H = 28;
@@ -72,6 +73,8 @@ type Props = {
   worksheets: Worksheet[];
   sources: Record<string, SourceRow>;
   onCite: (id: string) => void;
+  decisions: Record<string, Decision>;
+  onDecide: (id: string, kind: Decision['kind'] | null) => void;
 };
 
 /**
@@ -79,7 +82,7 @@ type Props = {
  * open. A row with a source opens it in the drawer; a proposed entry gets
  * Accept and Reject.
  */
-export function WorksheetView({ worksheets, sources, onCite }: Props) {
+export function WorksheetView({ worksheets, sources, onCite, decisions, onDecide }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   // Working papers start closed so the answer stays the first thing read; a proposal starts open.
   const proposalIdx = worksheets.findIndex((w) => w.proposal);
@@ -124,7 +127,9 @@ export function WorksheetView({ worksheets, sources, onCite }: Props) {
         </div>
       )}
       {sheet.proposal ? (
-        <Proposal sheet={sheet} onCite={onCite} />
+        // Keyed by id: each proposal has its own decision, kept by the terminal
+        // so the model and the printout see it too.
+        <Proposal key={sheet.proposal.id} sheet={sheet} onCite={onCite} decision={decisions[sheet.proposal.id] ?? null} onDecide={onDecide} />
       ) : (
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
@@ -150,25 +155,46 @@ export function WorksheetView({ worksheets, sources, onCite }: Props) {
   );
 }
 
-function Proposal({ sheet, onCite }: { sheet: Worksheet; onCite: (id: string) => void }) {
-  const [decision, setDecision] = useState<null | { kind: 'accepted' | 'rejected'; at: string }>(null);
+function Proposal({
+  sheet,
+  onCite,
+  decision,
+  onDecide,
+}: {
+  sheet: Worksheet;
+  onCite: (id: string) => void;
+  decision: Decision | null;
+  onDecide: (id: string, kind: Decision['kind'] | null) => void;
+}) {
   const p = sheet.proposal!;
-  const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  // The pressed button unmounts; send focus to the control that replaces it, never to the page.
+  const undoRef = useRef<HTMLButtonElement>(null);
+  const acceptRef = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+  const setDecision = (d: { kind: Decision['kind'] } | null) => {
+    moved.current = true;
+    onDecide(p.id, d?.kind ?? null);
+  };
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (decision ? undoRef : acceptRef).current?.focus({ preventScroll: true });
+  }, [decision]);
   return (
     <AgentBlock
       authorship={decision ? (decision.kind === 'accepted' ? 'AI · Approved by you' : 'AI · Rejected by you') : 'AI · Awaiting review'}
-      meta={decision ? decision.at : 'proposed'}
+      meta={decision ? clock(decision.at) : 'proposed'}
       actions={
         decision ? (
-          <Button size="sm" variant="ghost" onClick={() => setDecision(null)}>
+          <Button ref={undoRef} size="sm" variant="ghost" onClick={() => setDecision(null)}>
             Undo
           </Button>
         ) : (
           <div className="flex gap-1">
-            <Button size="sm" variant="outline" onClick={() => setDecision({ kind: 'rejected', at: now() })}>
+            <Button size="sm" variant="outline" onClick={() => setDecision({ kind: 'rejected' })}>
               Reject
             </Button>
-            <Button size="sm" onClick={() => setDecision({ kind: 'accepted', at: now() })}>
+            <Button ref={acceptRef} size="sm" onClick={() => setDecision({ kind: 'accepted' })}>
               Accept
             </Button>
           </div>
