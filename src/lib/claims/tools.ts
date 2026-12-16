@@ -106,7 +106,7 @@ export function fraudIndicators(c: Claim): string[] {
   if (daysOn >= 0 && daysOn <= 30) out.push(`Loss ${daysOn} days after the policy started (${md(p.effective)})`);
   const cov = p.coverages.find((x) => x.code === c.coverage);
   if (cov?.added && c.lossDate >= cov.added && Date.parse(c.lossDate) - Date.parse(cov.added) <= 30 * 86_400_000)
-    out.push(`${cov.name} added ${md(cov.added)}, shortly before the loss`);
+    out.push(`${cov.name} added ${md(cov.added)}, ${Math.round((Date.parse(c.lossDate) - Date.parse(cov.added)) / 86_400_000)} days before the loss`);
   const lag = Math.round((Date.parse(c.reported) - Date.parse(c.lossDate)) / 86_400_000);
   if (lag >= 3 && !c.cat) out.push(`Reported ${lag} days after the loss`);
   const prior = p.priorLosses.filter((l) => l.toLowerCase().includes(c.peril.split(' ')[0].toLowerCase()));
