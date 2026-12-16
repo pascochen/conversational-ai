@@ -60,7 +60,7 @@ export function ChatScreen({ terminal }: Props) {
     <div className="relative flex h-full min-h-0 flex-col bg-canvas">
       <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
         <p className="truncate font-mono text-[11px] uppercase tracking-[0.08em] text-text-secondary">
-          Claims desk · Ice storm week
+          A conversational AI agent on a 1998 claims desk
         </p>
         <div className="flex items-center gap-1.5">
           {demo && <StatusBadge status="stale">Demo answers</StatusBadge>}
