@@ -15,7 +15,10 @@ export function SourceDrawer({ source, onClose }: { source: SourceRow | null; on
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!source) return;
-    closeRef.current?.focus();
+    // preventScroll: the drawer starts below the screen's clipped edge, and a
+    // plain focus() makes Chrome scroll the overflow-hidden screen to reach it,
+    // so the whole chat jumped up 350px and slid back as the drawer rose.
+    closeRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
