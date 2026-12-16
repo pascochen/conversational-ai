@@ -2,8 +2,7 @@
 
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Printer, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react';
-import { Button, IconButton, TooltipProvider } from 'tabular-ui';
+import { Button, TooltipProvider } from 'tabular-ui';
 import { BEZELS, Monitor, PROPORTIONS, type BezelName, type MonitorGeometry } from './office/Monitor';
 import { OfficePhoto, PHOTO } from './office/OfficePhoto';
 import { ChatScreen } from './terminal/ChatScreen';
@@ -92,23 +91,29 @@ export function Office() {
         <OfficePhoto />
 
         {/* top bar, on the wall */}
-        <div className="office-topbar absolute inset-x-0 top-0 z-20 flex h-14 items-center justify-between px-4 sm:px-6">
-          <div className="flex items-baseline gap-3">
-            <span className="font-heading text-[22px] leading-none text-text-primary">
-              Rochester Life<span className="text-text-agent"> ·</span> Claims
+        <header className="win95-bar absolute inset-x-0 top-0 z-20 flex h-14 items-center justify-between gap-3 px-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/win95/rochester-life.svg" alt="Rochester Life" width={150} height={20} className="h-[20px] w-auto shrink-0" />
+            <span className="win95-sunken hidden truncate px-2 py-[3px] text-[13px] text-text-primary md:inline">
+              A conversational AI agent on a 1998 claim desk
             </span>
-            <span className="hidden text-[13px] text-text-secondary md:inline">An AI claims assistant, on a 1998 claims desk</span>
           </div>
-          <div className="flex items-center gap-1">
-            <IconButton aria-label={sound ? 'Turn office sound off' : 'Turn office sound on'} onClick={toggleSound}>
-              {sound ? <SpeakerHigh /> : <SpeakerSlash />}
-            </IconButton>
-            <Button variant="ghost" size="sm" disabled={!answered} onClick={() => setPrinting(true)}>
-              <Printer aria-hidden="true" />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Button variant="ghost" size="sm" className="win95-btn" aria-pressed={sound} onClick={toggleSound}>
+              <span className="win95-speaker" data-muted={!sound} aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/win95/loudspeaker.png" alt="" width={24} height={24} />
+              </span>
+              <span className="w-[62px] text-left">{sound ? 'Sound on' : 'Sound off'}</span>
+            </Button>
+            <Button variant="ghost" size="sm" className="win95-btn" disabled={!answered} onClick={() => setPrinting(true)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/win95/printer.png" alt="" width={24} height={24} aria-hidden="true" />
               Print notes
             </Button>
           </div>
-        </div>
+        </header>
 
         {/* the terminal, on the counter */}
         {place && (
