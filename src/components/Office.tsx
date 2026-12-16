@@ -11,7 +11,7 @@ import { keyTick, setSound } from '@/lib/client/sound';
 import { useTerminal } from '@/lib/client/useTerminal';
 import type { StreamEvent } from '@/lib/claims/types';
 
-const TOP_BAR = 56;
+const TOP_BAR = 46;
 const MIN_SCREEN = 460;
 
 type Placement = MonitorGeometry & { left: number; top: number };
@@ -91,11 +91,11 @@ export function Office() {
         <OfficePhoto />
 
         {/* top bar, on the wall */}
-        <header className="win95-bar absolute inset-x-0 top-0 z-20 flex h-14 items-center justify-between gap-3 px-3 sm:px-4">
+        <header className="win95-bar absolute inset-x-0 top-0 z-20 flex h-[46px] items-center justify-between gap-3 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/win95/rochester-life.svg" alt="Rochester Life" width={150} height={20} className="h-[20px] w-auto shrink-0" />
-            <span className="win95-sunken hidden truncate px-2 py-[3px] text-[13px] text-text-primary md:inline">
+            <img src="/win95/rochester-life.svg" alt="Rochester Life" width={122} height={16} className="h-[16px] w-auto shrink-0" />
+            <span className="win95-sunken hidden truncate px-2 py-[1px] text-[13px] text-text-primary md:inline">
               A conversational AI agent on a 1998 claim desk
             </span>
           </div>
@@ -103,13 +103,13 @@ export function Office() {
             <Button variant="ghost" size="sm" className="win95-btn" aria-pressed={sound} onClick={toggleSound}>
               <span className="win95-speaker" data-muted={!sound} aria-hidden="true">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/win95/loudspeaker.png" alt="" width={24} height={24} />
+                <img src="/win95/loudspeaker.png" alt="" width={20} height={20} />
               </span>
               <span className="w-[62px] text-left">{sound ? 'Sound on' : 'Sound off'}</span>
             </Button>
             <Button variant="ghost" size="sm" className="win95-btn" disabled={!answered} onClick={() => setPrinting(true)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/win95/printer.png" alt="" width={24} height={24} aria-hidden="true" />
+              <img src="/win95/printer.png" alt="" width={20} height={20} aria-hidden="true" />
               Print notes
             </Button>
           </div>

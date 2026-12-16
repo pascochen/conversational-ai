@@ -60,7 +60,7 @@ body {
 .win95-bar {
   background: var(--w95-face);
   box-shadow: var(--w95-raised);
-  font-family: Tahoma, 'MS Sans Serif', Geneva, var(--font-sans, sans-serif);
+  font-family: var(--font-golos), Tahoma, sans-serif;
 }
 /* The status-bar well the tagline sits in. */
 .win95-sunken {
@@ -68,7 +68,7 @@ body {
   box-shadow: inset -1px -1px var(--w95-light), inset 1px 1px var(--w95-shadow);
 }
 .win95-bar .win95-btn {
-  height: 36px !important;
+  height: 28px !important;
   gap: 6px !important;
   padding: 0 10px 0 6px !important;
   border: 0 !important;
@@ -97,13 +97,7 @@ body {
 .win95-bar .win95-btn:disabled img {
   filter: grayscale(1) opacity(0.5);
 }
-.win95-bar img {
-  image-rendering: pixelated;
-}
-/* 32px art shown at 24px: let it smooth rather than drop pixels. */
-.win95-speaker img {
-  image-rendering: auto;
-}
+
 /* Muted: the 95 tray's red no-entry sign over the speaker. */
 .win95-speaker {
   position: relative;
@@ -114,8 +108,8 @@ body {
   position: absolute;
   right: -3px;
   bottom: -2px;
-  width: 13px;
-  height: 13px;
+  width: 11px;
+  height: 11px;
   border: 2px solid #d00000;
   border-radius: 50%;
   background: linear-gradient(45deg, transparent 44%, #d00000 44%, #d00000 56%, transparent 56%);
