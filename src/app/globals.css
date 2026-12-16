@@ -38,8 +38,9 @@ body {
     rgb(24 55 44) 100%
   );
 }
-/* On windows wider than 16:9 the photo's edges dissolve into that fill. */
-@media (min-aspect-ratio: 161/90) {
+/* On windows wider than 2.2:1 the photo's edges dissolve into that fill.
+   Below that the photo covers the width (see OfficePhoto). */
+@media (min-aspect-ratio: 221/100) {
   .office-photo {
     mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
   }
