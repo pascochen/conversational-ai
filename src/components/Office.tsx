@@ -7,6 +7,7 @@ import { BEZELS, Monitor, PROPORTIONS, type BezelName, type MonitorGeometry } fr
 import { OfficePhoto, PHOTO } from './office/OfficePhoto';
 import { ChatScreen } from './terminal/ChatScreen';
 import { Printout } from './Printout';
+import { AboutDialog } from './AboutDialog';
 import { keyTick, setSound } from '@/lib/client/sound';
 import { useTerminal } from '@/lib/client/useTerminal';
 import type { StreamEvent } from '@/lib/claims/types';
@@ -91,15 +92,11 @@ export function Office() {
         <OfficePhoto />
 
         {/* top bar, on the wall */}
-        <header className="win95-bar absolute inset-x-0 top-0 z-20 flex h-[46px] items-center justify-between gap-3 px-3 sm:px-4">
-          <div className="flex min-w-0 items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/win95/rochester-life.svg" alt="Rochester Life" width={122} height={16} className="h-[16px] w-auto shrink-0" />
-            <span className="win95-sunken hidden truncate px-2 py-[1px] text-[13px] text-text-primary md:inline">
-              A conversational AI agent on a 1998 claim desk
-            </span>
+        <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-3 sm:p-4">
+          <div className="pointer-events-auto">
+            <AboutDialog />
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-2">
             <Button variant="ghost" size="sm" className="win95-btn" aria-pressed={sound} onClick={toggleSound}>
               <span className="win95-speaker" data-muted={!sound} aria-hidden="true">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
