@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from '@phosphor-icons/react';
 import { IconButton } from 'tabular-ui';
-import type { SourceRow } from '@/lib/ledger/types';
+import type { SourceRow } from '@/lib/claims/types';
 import { SheetTable } from './WorksheetView';
 
 /**

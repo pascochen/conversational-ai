@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { SYSTEM_PROMPT } from '@/lib/agent/system';
 import { runDemoTurn } from '@/lib/agent/demo';
-import { TOOL_DEFINITIONS, runTool, toolLabel, type ToolContext } from '@/lib/ledger/tools';
-import type { StreamEvent } from '@/lib/ledger/types';
+import { TOOL_DEFINITIONS, runTool, toolLabel, type ToolContext } from '@/lib/claims/tools';
+import type { StreamEvent } from '@/lib/claims/types';
 import { checkLimits } from '@/lib/ratelimit';
 import { visitorId } from '@/lib/visitor';
 
@@ -49,8 +49,9 @@ export async function POST(req: Request) {
           return;
         }
         // Count proposals already in the conversation so ids stay unique per chat.
-        let proposals = JSON.stringify(history).match(/"PJE-\d{3}"/g)?.length ?? 0;
-        const ctx: ToolContext = { nextProposalId: () => `PJE-${String(++proposals).padStart(3, '0')}` };
+        const seen = JSON.stringify(history);
+        const counts = { FNOL: new Set(seen.match(/FNOL-\d{3}/g)).size, ACT: new Set(seen.match(/ACT-\d{3}/g)).size };
+        const ctx: ToolContext = { nextProposalId: (prefix) => `${prefix}-${String(++counts[prefix]).padStart(3, '0')}` };
 
         if (!process.env.ANTHROPIC_API_KEY) {
           await runDemoTurn(message, ctx, send, req.signal);
@@ -114,7 +115,7 @@ async function runAgentTurn(
     messages.push({ role: 'assistant', content: final.content as Anthropic.Beta.BetaContentBlockParam[] });
 
     if (final.stop_reason === 'refusal') {
-      send({ t: 'error', code: 'refused', message: "The model declined this question. Ask about the November close and it'll pick up again." });
+      send({ t: 'error', code: 'refused', message: "The model declined this question. Ask about a claim or a policy and it'll pick up again." });
       break;
     }
     if (final.stop_reason !== 'tool_use') break;

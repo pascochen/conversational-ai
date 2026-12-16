@@ -31,9 +31,9 @@ function buildLines(turns: Turn[]): string[] {
   const hhmm = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const lines = [
     rule,
-    'DALTON LASERWORKS, INC.                 ROCHESTER, NY',
-    'CLOSE ASSISTANT FINDINGS               PERIOD 11/1998',
-    `RUN 12/02/98 ${hhmm}                     OPERATOR GUEST`,
+    'ROCHESTER LIFE INSURANCE CO.            ROCHESTER, NY',
+    'CLAIMS ASSISTANT NOTES                     CAT 98-14',
+    `RUN 12/07/98 ${hhmm}                     OPERATOR GUEST`,
     rule,
     '',
   ];
@@ -51,15 +51,14 @@ function buildLines(turns: Turn[]): string[] {
     for (const w of t.worksheets.filter((w) => w.proposal)) {
       lines.push('', `    PROPOSED ${w.proposal!.id}  ${w.proposal!.memo}`.slice(0, COLS));
       for (const r of w.rows) {
-        const dr = r.debit ? Number(r.debit).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '';
-        const cr = r.credit ? Number(r.credit).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '';
-        lines.push(`      ${r.account}  ${String(r.name).padEnd(24).slice(0, 24)} ${dr.padStart(12)} ${cr.padStart(12)}`);
+        const label = `      ${String(r.field).toUpperCase().padEnd(16).slice(0, 16)} `;
+        wrap(String(r.value ?? ''), COLS - label.length).forEach((l, i) => lines.push(i ? ' '.repeat(label.length) + l : label + l));
       }
     }
     lines.push('', '-'.repeat(COLS), '');
   }
   lines.push(
-    'FICTIONAL COMPANY AND LEDGER. ANSWERS BY AN AI ASSISTANT.',
+    'FICTIONAL INSURER AND CLAIMS. ANSWERS BY AN AI ASSISTANT.',
     '*** END OF REPORT ***',
   );
   return lines;
@@ -101,7 +100,7 @@ export function Printout({ turns, onClose }: { turns: Turn[]; onClose: () => voi
       const url = await toPng(paper.current, { pixelRatio: 2, cacheBust: true });
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'dalton-november-close-findings.png';
+      a.download = 'rochester-life-claims-notes.png';
       a.click();
     } finally {
       setSaving(false);

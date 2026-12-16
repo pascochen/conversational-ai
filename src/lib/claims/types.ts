@@ -15,6 +15,10 @@ export type Column = {
   mono?: boolean;
   /** The cell holds a RunStatus and renders as a StatusBadge. */
   status?: boolean;
+  /** With `status`: the field whose text replaces the badge's default label. */
+  labelKey?: string;
+  /** Fixed width in px, for a label column that shouldn't take half the table. */
+  width?: number;
 };
 
 export type Cell = string | number | boolean | null | undefined;
@@ -29,9 +33,17 @@ export type Worksheet = {
   title: string;
   columns: Column[];
   rows: Row[];
-  metrics?: { label: string; value: number }[];
+  metrics?: { label: string; value: number; count?: boolean }[];
   /** Set when the worksheet is a proposed journal entry awaiting approval. */
-  proposal?: { id: string; memo: string; reason: string; total: number };
+  proposal?: {
+    id: string;
+    memo: string;
+    reason: string;
+    /** Who signs off: shown on the card and in the accept copy. */
+    approver: string;
+    /** One line under the table while it waits: what accepting does and doesn't do. */
+    note: string;
+  };
 };
 
 /** A citable record: what opens in the drawer when the answer cites its id. */

@@ -50,7 +50,7 @@ body {
   background: linear-gradient(to bottom, oklch(96% 0.008 95 / 0.92), oklch(96% 0.008 95 / 0.6) 70%, transparent);
 }
 
-/* ---- The Kasane CRT ------------------------------------------------------ */
+/* ---- The CRT ------------------------------------------------------ */
 .crt-housing {
   background:
     linear-gradient(100deg, oklch(100% 0 0 / 0.18), transparent 30%),

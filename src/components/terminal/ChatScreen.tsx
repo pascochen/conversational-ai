@@ -19,10 +19,10 @@ import { SourceDrawer } from './SourceDrawer';
 import { WorksheetView } from './WorksheetView';
 
 const SUGGESTIONS = [
-  "What's left to close for November?",
-  'Reconcile cash to the bank statement',
-  'Which expenses ran over budget?',
-  'Are we missing any accruals?',
+  'What needs attention in the queue today?',
+  "I've got a caller: a tree came down on her car",
+  'Is the Dunleavy pipe claim covered?',
+  'Who is overloaded, and which files are overdue?',
 ];
 
 type Props = {
@@ -60,7 +60,7 @@ export function ChatScreen({ terminal }: Props) {
     <div className="relative flex h-full min-h-0 flex-col bg-canvas">
       <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
         <p className="truncate font-mono text-[11px] uppercase tracking-[0.08em] text-text-secondary">
-          General ledger · November 1998 close
+          Claims desk · Ice storm week
         </p>
         <div className="flex items-center gap-1.5">
           {demo && <StatusBadge status="stale">Demo answers</StatusBadge>}
@@ -76,18 +76,18 @@ export function ChatScreen({ terminal }: Props) {
         className="min-h-0 flex-1"
         turns={chatTurns}
         busy={busy}
-        label="Conversation with the close assistant"
+        label="Conversation with the claims assistant"
         empty={
           <div className="space-y-5">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary">Dalton Laserworks, Inc. · Rochester, NY</p>
-              <h1 className="mt-3 font-heading text-[30px] leading-[1.1] text-text-primary">November is still open.</h1>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-secondary">Rochester Life Insurance Co. · Rochester, NY</p>
+              <h1 className="mt-3 font-heading text-[30px] leading-[1.1] text-text-primary">The storm claims are still coming in.</h1>
               <p className="mt-2 max-w-[44ch] text-[14px] leading-normal text-text-body">
-                The bank statement came in this morning. The close assistant works the ledger with you and shows its work.
+                The ice storm took the power out across Monroe County last week. The claims assistant takes first notice with you, checks coverage, and shows its work.
               </p>
             </div>
           <ChatStarter
-            description="Ask about cash, payables, accruals or budget. Every figure links to the ledger rows behind it."
+            description="Take a new loss, check a claim, or work the queue. Every fact links to the claim file or policy behind it."
             suggestions={SUGGESTIONS}
             onSelect={(q) => composer.current?.fill(q)}
           />
@@ -101,7 +101,7 @@ export function ChatScreen({ terminal }: Props) {
           onSend={send}
           busy={busy}
           onStop={stop}
-          placeholder="Ask about cash, payables, accruals or variances"
+          placeholder="Report a loss, or ask about a claim or policy"
           maxRows={4}
         />
       </div>
@@ -113,13 +113,14 @@ export function ChatScreen({ terminal }: Props) {
 
 /** What each tool is called once it has finished: a noun, so the row reads as a record. */
 const DONE_NAME: Record<string, string> = {
-  close_status: 'Close checklist',
-  trial_balance: 'Trial balance',
-  search_ledger: 'Ledger search',
-  reconcile_bank: 'Bank rec, 1010',
-  variance_report: 'Flux review',
-  review_accruals: 'Accrual review',
-  draft_journal_entry: 'Journal entry',
+  triage_scan: 'Triage',
+  claims_queue: 'Queue',
+  find_policy: 'Policy lookup',
+  get_claim: 'Claim file',
+  check_coverage: 'Coverage',
+  adjuster_workload: 'Workload',
+  draft_fnol: 'First notice',
+  propose_action: 'Proposal',
 };
 
 const hasBody = (t: AssistantTurn) => Boolean(t.text || t.runs.length || t.error || t.status === 'stopped');
