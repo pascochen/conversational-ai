@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Button, TooltipProvider } from 'tabular-ui';
 import { BEZELS, Monitor, PROPORTIONS, type BezelName, type MonitorGeometry } from './office/Monitor';
-import { OfficePhoto, PHOTO } from './office/OfficePhoto';
+import { OfficePhoto, PHOTO, photoBox } from './office/OfficePhoto';
 import { ChatScreen } from './terminal/ChatScreen';
 import { Printout } from './Printout';
 import { AboutDialog } from './AboutDialog';
@@ -43,9 +43,8 @@ function useMonitorPlacement(bezelName: BezelName) {
         return;
       }
       const br = BEZELS[bezelName];
-      const k = vh / PHOTO.h;
-      const imgLeft = (vw - PHOTO.w * k) / 2;
-      const base = PHOTO.counterY * k;
+      const { k, left: imgLeft, top: imgTop } = photoBox(vw, vh);
+      const base = imgTop + PHOTO.counterY * k;
       const top = Math.max(TOP_BAR + 8, vh * 0.08);
       const avail = base - top;
       const below = br * PROPORTIONS.top + PROPORTIONS.chin + PROPORTIONS.stand;
