@@ -27,4 +27,4 @@ export function formatCell(v: Cell, col: Column): string {
   return String(v);
 }
 
-export const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+export const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
